@@ -46,7 +46,7 @@ abstract final class Prayers {
       'deixeis cair em tentação, mas livrai-nos do mal. Amém!';
 
   static const aveMaria =
-      'Ave, Maria, Cheia de Graça, o Senhor é convosco, Bendita sois vós '
+      'Ave Maria, Cheia de Graça, o Senhor é convosco, Bendita sois vós '
       'entre as mulheres e Bendito é o fruto do vosso ventre, Jesus. Santa '
       'Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora da '
       'nossa morte. Amém!';

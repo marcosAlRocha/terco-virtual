@@ -23,8 +23,11 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Configurações',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () =>
-                Navigator.of(context).pushNamed(AppRoutes.settings),
+            onPressed: () {
+              // A amostra de voz das configurações não pode ser confundida com a leitura do terço.
+              controller.pauseReading();
+              Navigator.of(context).pushNamed(AppRoutes.settings);
+            },
           ),
         ],
       ),

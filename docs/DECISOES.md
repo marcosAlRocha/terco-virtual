@@ -35,6 +35,17 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 - A decisão da T3 fica aberta a ajuste posterior, se não ficar do gosto do Marcos ou houver algo errado.
 - Ideia em aberto: a voz lê o texto inteiro de cada oração; um modo resumido pode virar configuração na T5.
 
+## Configurações (tarefa 5)
+
+- Tela com voz, velocidade da fala, modo de reprodução (manual ou automática) e pausa entre orações. Tudo é **aplicado na hora** ao `Speaker` e **salvo no aparelho** (`SettingsRepository`, com `shared_preferences` em `data`).
+- **Escolha de voz** (`VoiceChoice`): *Automática* (padrão: a melhor voz em português pela política local-first), *Padrão do aparelho* ou uma voz específica. Uma voz salva que sumiu do aparelho cai na automática, sem apagar a escolha do usuário. A lista mostra só vozes em português (pt-BR com estrela, locais antes das de rede), com opção de ver todos os idiomas. Rótulos legíveis ("Português (Brasil) · Voz 1"), com o nome técnico e "Funciona offline" ou "Precisa de internet" no subtítulo.
+- **Velocidade:** de 0,25 a 0,85, padrão 0,5. **Pausa entre orações:** de 0 a 3 s, padrão 1,2 s. Valores inválidos ou ausentes caem em padrões seguros e são registrados no log.
+- **Amostra falada** ao escolher uma voz e ao soltar o controle de velocidade, mais o botão "Ouvir amostra".
+- **Reprodução automática:** ao terminar a fala de um passo, o app espera a pausa e avança, até o fim do terço (no último passo, a leitura para). Só vale com a leitura ligada. Sem voz, o modo automático fica desabilitado.
+- **Evento de conclusão natural** (`Speaker.completions`): emitido só quando a fala termina sozinha, nunca no cancelamento. Estados e conclusões saem do **mesmo controlador interno** para chegarem na ordem em que aconteceram: com controladores separados, o Dart não garante ordem entre os fluxos, e um término da fala antiga podia ser atribuído à nova (pulando um passo). O controle também ignora um término que chega antes de a fala atual começar.
+- Abrir as configurações **pausa a leitura**, para a amostra de voz não ser confundida com o fim da fala de um passo.
+- Há um botão "Restaurar padrões".
+
 ## UI
 
 - Esquema de cores claro, em tons de pérola (marfim, cinza-perolado, dourado suave). Paleta documentada em `docs/ASSETS.md`.
@@ -50,7 +61,7 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 - Contas já rezadas e a atual ficam acesas, com brilho suave; as demais ficam foscas.
 - **Peças renderizadas no Blender** (conta de cristal, conta de ouro, medalha e crucifixo, em `assets/rosary/`, cerca de 65 KB) em vez de círculos com gradiente: o Marcos achou o desenho simples demais. As contas quase se tocam, como num terço de verdade, e as de Pai-Nosso são maiores. O app tem fallback procedural se as imagens não carregarem. O cristal tem leve tom de gelo para aparecer sobre o fundo claro. Passos sem conta própria (cruz, Creio) acendem a cruz.
 - **A leitura em voz alta começa desligada**: o app abre em silêncio e só fala depois de "iniciar a leitura". Com ela ligada, cada passo novo (avançar ou voltar) é falado, interrompendo a fala anterior. Pausar para a fala; retomar fala o passo atual desde o começo. A pausa nativa do Android não é usada, por ser pouco confiável.
-- Reprodução automática (avançar sozinho ao terminar de falar) **não está na tela inicial**: por decisão do Marcos, vira uma opção nas Configurações (T5), junto com a pausa entre orações, e é salva com as demais preferências. Isso exige um evento de conclusão natural no `Speaker` (`completions`), distinto do cancelamento.
+- Reprodução automática (avançar sozinho ao terminar de falar) **não está na tela inicial**: por decisão do Marcos, é uma opção nas Configurações (T5), junto com a pausa entre orações, e é salva com as demais preferências.
 - O indicador de "falando" tem um pequeno atraso (200 ms) para não piscar com o `idle` rápido da interrupção.
 - Trocar o mistério reinicia o terço e pede confirmação se já houver progresso.
 - Voz indisponível: aviso discreto de modo só texto; o terço segue funcionando.
@@ -68,6 +79,7 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
   - Gloriosos: quarta e domingo
 - Só os títulos dos mistérios (a fonte não traz fruto nem meditação).
 - Sequência: 81 passos (83 com a introdução opcional de Oração Preparatória e Oferecimento) sobre 59 contas físicas. Passos sem conta própria herdam a conta anterior.
+- **Pronúncia:** o motor de voz lê mal algumas palavras, então há uma tabela de ajustes aplicada **só ao texto falado** (`Pronunciation`, em `domain/speech`), sem mudar a grafia exibida nem os textos validados. Hoje: "perdoamos" é falado como "perdoâmos". Para corrigir outra palavra, basta acrescentar uma entrada na tabela.
 - Os textos das orações foram validados pelo Marcos (checklist em `docs/ORACOES-PARA-VALIDAR.md`).
 
 ## iOS
@@ -81,8 +93,8 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
   1. base do projeto (concluída)
   2. domínio do terço (concluída)
   3. voz (concluída)
-  4. tela inicial (em andamento)
-  5. configurações
+  4. tela inicial (concluída)
+  5. configurações (em andamento)
   6. fundo e identidade (concluída)
   7. builds (somente Android)
 - Board: https://github.com/users/marcosAlRocha/projects/8
