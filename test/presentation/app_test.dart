@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terco_virtual/bootstrap.dart';
-import 'package:terco_virtual/data/logging/console_logger.dart';
 import 'package:terco_virtual/domain/logging/logger.dart';
-import 'package:terco_virtual/presentation/app.dart';
+
+import '../support/fake_speaker.dart';
+import '../support/rosary_test_app.dart';
 
 class _RecordingLogger implements Logger {
   final errors = <String>[];
@@ -21,8 +22,10 @@ class _RecordingLogger implements Logger {
 
 void main() {
   testWidgets('navega entre Início e Configurações', (tester) async {
-    await tester.pumpWidget(TercoApp(logger: ConsoleLogger()));
-    expect(find.text('Início'), findsOneWidget);
+    final controller = buildController(FakeSpeaker());
+    addTearDown(controller.dispose);
+    await pumpApp(tester, controller);
+    expect(find.text('Terço Virtual'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
@@ -31,7 +34,7 @@ void main() {
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Início'), findsOneWidget);
+    expect(find.text('Terço Virtual'), findsOneWidget);
   });
 
   test('erros do Flutter são registrados no logger', () {

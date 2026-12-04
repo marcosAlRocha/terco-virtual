@@ -1,0 +1,323 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:terco_virtual/domain/rosary/mystery_set.dart';
+import 'package:terco_virtual/domain/rosary/rosary_step.dart';
+import 'package:terco_virtual/domain/speech/speaker_state.dart';
+import 'package:terco_virtual/domain/speech/voice.dart';
+
+import '../support/fake_speaker.dart';
+import '../support/rosary_test_app.dart';
+
+Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 5));
+
+void main() {
+  late FakeSpeaker speaker;
+
+  setUp(() => speaker = FakeSpeaker());
+
+  group('abertura', () {
+    test('começa no primeiro passo, em silêncio, com o mistério do dia', () {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+
+      expect(controller.mysterySet, MysterySet.gozosos);
+      expect(controller.suggestedMysterySet, MysterySet.gozosos);
+      expect(controller.progress.index, 0);
+      expect(controller.current.kind, StepKind.sinalDaCruz);
+      expect(controller.isReading, isFalse);
+      expect(speaker.spoken, isEmpty);
+    });
+
+    test('o mistério sugerido segue o dia da semana', () {
+      final friday = DateTime(2026, 12, 11);
+      final controller = buildController(speaker, now: friday);
+      addTearDown(controller.dispose);
+
+      expect(controller.mysterySet, MysterySet.dolorosos);
+    });
+
+    test('start escolhe a voz pt-BR local e não marca indisponível', () async {
+      speaker.voices = const [
+        Voice(name: 'en', locale: 'en-US'),
+        Voice(name: 'pt-br-local', locale: 'pt-BR'),
+      ];
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+
+      await controller.start();
+
+      expect(speaker.voice?.name, 'pt-br-local');
+      expect(controller.voiceUnavailable, isFalse);
+    });
+
+    test('start com motor indisponível liga o modo só texto', () async {
+      speaker.failOnSpeak = true;
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      await controller.start();
+
+      controller.toggleReading();
+      await settle();
+
+      expect(controller.voiceUnavailable, isTrue);
+      expect(controller.isSpeaking, isFalse);
+    });
+  });
+
+  group('navegação', () {
+    test('avançar e voltar mudam o passo e notificam', () {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+
+      controller.next();
+      expect(controller.progress.index, 1);
+      controller.previous();
+      expect(controller.progress.index, 0);
+
+      expect(notifications, 2);
+    });
+
+    test('nas pontas, avançar e voltar não fazem nada', () {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+
+      controller.previous();
+      expect(controller.canGoBack, isFalse);
+      for (var i = 0; i < controller.progress.steps.length + 5; i++) {
+        controller.next();
+      }
+
+      expect(controller.canGoNext, isFalse);
+      expect(controller.progress.isLast, isTrue);
+      expect(notifications, controller.progress.steps.length - 1);
+    });
+
+    test('restart volta ao início, em silêncio', () async {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      controller.toggleReading();
+      controller.next();
+      await settle();
+
+      controller.restart();
+      await settle();
+
+      expect(controller.progress.index, 0);
+      expect(controller.isReading, isFalse);
+      expect(speaker.stopCount, greaterThan(0));
+      expect(speaker.current, isNull);
+    });
+
+    test('currentBead acompanha o passo (cruz sem conta)', () {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+
+      expect(controller.currentBead, isNull);
+      controller.next();
+      controller.next();
+      expect(controller.currentBead, 0);
+    });
+  });
+
+  group('leitura em voz alta', () {
+    test('avançar com a leitura desligada não fala', () async {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+
+      controller.next();
+      await settle();
+
+      expect(speaker.spoken, isEmpty);
+    });
+
+    test('ligar a leitura fala o passo atual', () async {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+
+      controller.toggleReading();
+      await settle();
+
+      expect(controller.isReading, isTrue);
+      expect(speaker.spoken, [controller.current.text]);
+    });
+
+    test('com a leitura ligada, avançar e voltar falam o novo passo', () async {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      controller.toggleReading();
+
+      controller.next();
+      await settle();
+      final second = controller.current.text;
+      controller.next();
+      await settle();
+      controller.previous();
+      await settle();
+
+      expect(speaker.spoken.last, second);
+      expect(speaker.spoken, hasLength(4));
+    });
+
+    test('cada fala interrompe a anterior (sem fila)', () async {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      controller.toggleReading();
+
+      controller.next();
+      controller.next();
+      await settle();
+
+      expect(speaker.current, controller.current.text);
+    });
+
+    test('pausar para a fala; retomar fala o passo atual de novo', () async {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      controller.toggleReading();
+      controller.next();
+      await settle();
+
+      controller.toggleReading();
+      await settle();
+      expect(controller.isReading, isFalse);
+      expect(speaker.current, isNull);
+
+      controller.toggleReading();
+      await settle();
+      expect(speaker.current, controller.current.text);
+    });
+  });
+
+  group('indicador de falando', () {
+    test('acende ao falar e apaga depois do atraso', () async {
+      final controller = buildController(
+        speaker,
+        speakingDebounce: const Duration(milliseconds: 40),
+      );
+      addTearDown(controller.dispose);
+      await controller.start();
+
+      controller.toggleReading();
+      await settle();
+      expect(controller.isSpeaking, isTrue);
+
+      speaker.finishSpeaking();
+      await settle();
+      expect(controller.isSpeaking, isTrue, reason: 'ainda dentro do atraso');
+
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(controller.isSpeaking, isFalse);
+    });
+
+    test('não pisca quando uma fala interrompe a outra', () async {
+      final controller = buildController(
+        speaker,
+        speakingDebounce: const Duration(milliseconds: 60),
+      );
+      addTearDown(controller.dispose);
+      await controller.start();
+      controller.toggleReading();
+      await settle();
+
+      final seen = <bool>[];
+      controller.addListener(() => seen.add(controller.isSpeaking));
+
+      // O motor emite idle e logo depois speaking ao trocar de fala.
+      await speaker.stop();
+      await speaker.speak('nova fala');
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+
+      expect(seen, isNot(contains(false)));
+      expect(controller.isSpeaking, isTrue);
+    });
+  });
+
+  group('trocar mistério', () {
+    test('reinicia o terço em silêncio com os mistérios escolhidos', () async {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      controller.toggleReading();
+      controller.next();
+      await settle();
+
+      controller.selectMystery(MysterySet.gloriosos);
+      await settle();
+
+      expect(controller.mysterySet, MysterySet.gloriosos);
+      expect(controller.progress.index, 0);
+      expect(controller.isReading, isFalse);
+      expect(speaker.current, isNull);
+      expect(
+        controller.progress.steps.any(
+          (s) => s.text.contains('A Ressurreição de Jesus'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('escolher o mesmo conjunto não faz nada', () {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      controller.next();
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+
+      controller.selectMystery(MysterySet.gozosos);
+
+      expect(notifications, 0);
+      expect(controller.progress.index, 1);
+    });
+  });
+
+  group('positionLabel', () {
+    String labelAt(int index) {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      for (var i = 0; i < index; i++) {
+        controller.next();
+      }
+      return controller.positionLabel;
+    }
+
+    test('orações iniciais', () {
+      expect(labelAt(0), 'Orações iniciais');
+      expect(labelAt(2), 'Orações iniciais');
+      expect(labelAt(4), 'Orações iniciais · 2/3');
+    });
+
+    test('dentro de uma dezena', () {
+      expect(labelAt(8), '1ª dezena');
+      expect(labelAt(9), '1ª dezena');
+      expect(labelAt(12), '1ª dezena · 3/10');
+      expect(labelAt(20), '1ª dezena');
+      expect(labelAt(8 + 14), '2ª dezena');
+    });
+
+    test('orações finais', () {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      while (controller.canGoNext) {
+        controller.next();
+      }
+
+      expect(controller.positionLabel, 'Orações finais');
+      controller.previous();
+      expect(controller.positionLabel, 'Orações finais');
+    });
+  });
+
+  test('dispose não notifica depois de descartado', () async {
+    final controller = buildController(speaker);
+    await controller.start();
+    controller.dispose();
+
+    // Eventos tardios do motor não devem lançar.
+    await speaker.speak('tarde');
+    await settle();
+
+    expect(speaker.state, SpeakerState.speaking);
+  });
+}

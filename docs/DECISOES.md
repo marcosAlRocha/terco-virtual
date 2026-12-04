@@ -17,7 +17,7 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 ## Arquitetura
 
 - Camadas iniciais: `domain` (Dart puro, sem Flutter nem plugins), `data` e `presentation`.
-- A camada `application` fica adiada: só será criada quando surgir lógica que a justifique (ex.: controller da tarefa 4).
+- Camada `application` (criada na tarefa 4): `RosaryController`, um `ChangeNotifier` que usa só `foundation` (sem widgets) e é testado com o `FakeSpeaker`.
 - Sem framework de DI: injeção por construtor. Interfaces para tudo que toca o sistema operacional.
 - Logger abstrato (interface em `domain`) com implementação mínima (info, warn, error); erros globais vão para o logger sem derrubar o app.
 - Estado com `ChangeNotifier` e `Navigator` padrão, sem pacotes extras.
@@ -40,7 +40,21 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 - Esquema de cores claro, em tons de pérola (marfim, cinza-perolado, dourado suave). Paleta documentada em `docs/ASSETS.md`.
 - Tela inicial com imagem de fundo e o terço desenhado; cada conta ganha destaque e brilho à medida que se reza.
 - Referência visual: terço de cristal com contas douradas (`images.jpg`).
-- Fundo gerado no Blender (tarefa 6, concluída), em retrato para celular. **Variante padrão: A (terço de cristal em destaque)**; a B (discreta) fica disponível como alternativa. Cuidado para a T4: a medalha e o crucifixo do fundo A ficam na parte inferior central e podem competir com os botões e com o terço desenhado pelo app.
+- Fundo gerado no Blender (tarefa 6, concluída), em retrato para celular. A variante A (terço de cristal em destaque) já traz um terço decorativo no topo e embaixo, o que duplicaria o terço desenhado pelo app; por isso **a tela inicial usa a variante B (discreta)**, e a A fica reservada para outras telas ou para o splash.
+
+### Tela inicial (tarefa 4)
+
+- Layout em retrato: seletor de mistérios, terço desenhado (cerca de 45% da altura), cartão com o texto da oração e controles. Em paisagem, o terço fica à esquerda e o texto com os controles à direita.
+- Terço desenhado em `CustomPainter`: laço oval com as 55 contas das dezenas, medalha e cauda com 4 contas e a cruz (59 contas no total). A geometria é uma classe pura (`RosaryGeometry`), testada em vários tamanhos, e o desenho fica separado dela.
+- Duas camadas dentro de um `RepaintBoundary`: a estática (contas) só é redesenhada quando o progresso muda; a animada (brilho pulsante da conta atual) é a única redesenhada a cada quadro. Com "reduzir animações" ligado no sistema, o brilho fica parado.
+- Contas já rezadas e a atual ficam acesas, com brilho suave; as demais ficam foscas. Passos sem conta própria (cruz, Creio) acendem a cruz.
+- **A leitura em voz alta começa desligada**: o app abre em silêncio e só fala depois de "iniciar a leitura". Com ela ligada, cada passo novo (avançar ou voltar) é falado, interrompendo a fala anterior. Pausar para a fala; retomar fala o passo atual desde o começo. A pausa nativa do Android não é usada, por ser pouco confiável.
+- Reprodução automática (avançar sozinho ao terminar de falar) **não está na tela inicial**: por decisão do Marcos, vira uma opção nas Configurações (T5), junto com a pausa entre orações, e é salva com as demais preferências. Isso exige um evento de conclusão natural no `Speaker` (`completions`), distinto do cancelamento.
+- O indicador de "falando" tem um pequeno atraso (200 ms) para não piscar com o `idle` rápido da interrupção.
+- Trocar o mistério reinicia o terço e pede confirmação se já houver progresso.
+- Voz indisponível: aviso discreto de modo só texto; o terço segue funcionando.
+- O texto da oração fica num cartão rolável (o texto longo do Creio e da Salve Rainha rola), com tipografia grande e respeito ao tamanho de fonte do sistema.
+- Fora do escopo por ora: salvar o progresso ao fechar o app e manter a tela ligada durante a reza.
 
 ## Conteúdo
 
@@ -65,8 +79,8 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 - Dividido em 7 tarefas, com um PR por tarefa:
   1. base do projeto (concluída)
   2. domínio do terço (concluída)
-  3. voz
-  4. tela inicial
+  3. voz (concluída)
+  4. tela inicial (em andamento)
   5. configurações
   6. fundo e identidade (concluída)
   7. builds (somente Android)
@@ -81,4 +95,4 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 
 ## Próximos passos
 
-- Tarefa 3 (voz), depois 4 e 5, e por fim a 7.
+- Tarefa 5 (configurações de voz e velocidade) e, por fim, a 7 (builds).
