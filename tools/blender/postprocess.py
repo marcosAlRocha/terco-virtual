@@ -95,6 +95,22 @@ def resized(name, size):
     return img
 
 
+SPLASH_CANVAS = 864
+SPLASH_INNER = 536  # ~62% do quadro, dentro do círculo seguro de 576 px (192 dp)
+
+
+def padded(img, canvas):
+    """Centraliza a imagem quadrada num quadro transparente maior."""
+    inner = img.size[0]
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(inner, inner, 4)
+    out_px = np.zeros((canvas, canvas, 4), dtype=np.float32)
+    off = (canvas - inner) // 2
+    out_px[off : off + inner, off : off + inner] = px
+    out = bpy.data.images.new("splash_padded", canvas, canvas, alpha=True)
+    out.pixels.foreach_set(out_px.ravel())
+    return out
+
+
 def main():
     contrast_report = {}
     for variant, fname in WEBP_NAMES.items():
@@ -128,9 +144,11 @@ def main():
         save(resized("icon", size), dest, "PNG")
         print(f"MIPMAP {density}: {size}x{size}")
 
-    # Splash: logo transparente, 864 px em xxhdpi = 288 dp (tamanho do ícone do splash do Android 12).
+    # Splash: quadro transparente de 864 px em xxhdpi = 288 dp (tamanho do ícone do splash do Android 12).
+    # O sistema recorta o ícone num círculo de 2/3 do quadro (192 dp), então o logo fica centralizado
+    # com margem transparente, ocupando cerca de 62% do quadro para o anel não ser cortado.
     splash_dest = os.path.join(ROOT, "android", "app", "src", "main", "res", "drawable-xxhdpi", "splash_logo.png")
-    size = save(resized("logo", 864), splash_dest, "PNG", rgba=True)
+    size = save(padded(resized("logo", SPLASH_INNER), SPLASH_CANVAS), splash_dest, "PNG", rgba=True)
     print(f"SPLASH {splash_dest}: {size / 1024:.0f} KB")
 
     ok = all(worst >= 4.5 for worst, _ in contrast_report.values())
