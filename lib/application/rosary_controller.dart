@@ -9,6 +9,7 @@ import 'package:terco_virtual/domain/rosary/rosary_progress.dart';
 import 'package:terco_virtual/domain/rosary/rosary_step.dart';
 import 'package:terco_virtual/domain/settings/playback_preferences.dart';
 import 'package:terco_virtual/domain/speech/speaker.dart';
+import 'package:terco_virtual/domain/speech/pronunciation.dart';
 import 'package:terco_virtual/domain/speech/speaker_state.dart';
 
 /// Controla a reza do terço: progresso, conjunto de mistérios e leitura em voz
@@ -189,7 +190,7 @@ class RosaryController extends ChangeNotifier {
     if (!_reading) return;
     _speakingIndex = _progress.index;
     _awaitingStart = true;
-    unawaited(_speaker.speak(current.text));
+    unawaited(_speaker.speak(Pronunciation.forSpeech(current.text)));
   }
 
   void _cancelAdvance() {

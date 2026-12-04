@@ -79,6 +79,7 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
   - Gloriosos: quarta e domingo
 - Só os títulos dos mistérios (a fonte não traz fruto nem meditação).
 - Sequência: 81 passos (83 com a introdução opcional de Oração Preparatória e Oferecimento) sobre 59 contas físicas. Passos sem conta própria herdam a conta anterior.
+- **Pronúncia:** o motor de voz lê mal algumas palavras, então há uma tabela de ajustes aplicada **só ao texto falado** (`Pronunciation`, em `domain/speech`), sem mudar a grafia exibida nem os textos validados. Hoje: "perdoamos" é falado como "perdoâmos". Para corrigir outra palavra, basta acrescentar uma entrada na tabela.
 - Os textos das orações foram validados pelo Marcos (checklist em `docs/ORACOES-PARA-VALIDAR.md`).
 
 ## iOS

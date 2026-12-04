@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:terco_virtual/application/rosary_controller.dart';
 import 'package:terco_virtual/domain/rosary/mystery_set.dart';
 import 'package:terco_virtual/domain/rosary/rosary_step.dart';
+import 'package:terco_virtual/domain/speech/pronunciation.dart';
 import 'package:terco_virtual/domain/speech/speaker_state.dart';
 
 import '../support/fake_speaker.dart';
@@ -127,7 +128,9 @@ void main() {
       await settle();
 
       expect(controller.isReading, isTrue);
-      expect(speaker.spoken, [controller.current.text]);
+      expect(speaker.spoken, [
+        Pronunciation.forSpeech(controller.current.text),
+      ]);
     });
 
     test('com a leitura ligada, avançar e voltar falam o novo passo', () async {
@@ -137,7 +140,7 @@ void main() {
 
       controller.next();
       await settle();
-      final second = controller.current.text;
+      final second = Pronunciation.forSpeech(controller.current.text);
       controller.next();
       await settle();
       controller.previous();
@@ -156,7 +159,7 @@ void main() {
       controller.next();
       await settle();
 
-      expect(speaker.current, controller.current.text);
+      expect(speaker.current, Pronunciation.forSpeech(controller.current.text));
     });
 
     test('pausar para a fala; retomar fala o passo atual de novo', () async {
@@ -173,7 +176,7 @@ void main() {
 
       controller.toggleReading();
       await settle();
-      expect(speaker.current, controller.current.text);
+      expect(speaker.current, Pronunciation.forSpeech(controller.current.text));
     });
   });
 
@@ -221,6 +224,26 @@ void main() {
     });
   });
 
+  group('pronúncia', () {
+    test(
+      'a fala do Pai-Nosso usa "perdoâmos", mas a tela mantém "perdoamos"',
+      () async {
+        final controller = buildController(speaker);
+        addTearDown(controller.dispose);
+        controller.toggleReading();
+        controller.next();
+        controller.next();
+        expect(controller.current.title, 'Pai-Nosso');
+        await settle();
+
+        expect(controller.current.text, contains('perdoamos'));
+        expect(controller.current.text, isNot(contains('perdoâmos')));
+        expect(speaker.current, contains('perdoâmos'));
+        expect(speaker.current, isNot(contains('perdoamos')));
+      },
+    );
+  });
+
   group('reprodução automática', () {
     late FakePreferences preferences;
 
@@ -253,7 +276,10 @@ void main() {
         await pause();
 
         expect(controller.progress.index, 1);
-        expect(speaker.current, controller.current.text);
+        expect(
+          speaker.current,
+          Pronunciation.forSpeech(controller.current.text),
+        );
       },
     );
 
