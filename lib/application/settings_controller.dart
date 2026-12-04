@@ -26,7 +26,7 @@ class SettingsController extends ChangeNotifier implements PlaybackPreferences {
   });
 
   /// Frase falada como amostra ao escolher voz ou velocidade.
-  static const sampleText = 'Ave, Maria, cheia de graça, o Senhor é convosco.';
+  static const sampleText = 'Ave Maria, cheia de graça, o Senhor é convosco.';
 
   final SettingsRepository _repository;
   final Speaker _speaker;

@@ -242,10 +242,10 @@ void main() {
 
   group('falar', () {
     test('envia o texto ao plugin', () async {
-      await speaker.speak('Ave, Maria');
+      await speaker.speak('Ave Maria');
 
       final call = calls.singleWhere((c) => c.method == 'speak');
-      expect(textOf(call), 'Ave, Maria');
+      expect(textOf(call), 'Ave Maria');
     });
 
     test(
