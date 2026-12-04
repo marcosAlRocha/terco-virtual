@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-`docs/DECISOES.md` é a fonte de verdade do contexto do projeto. Assets: `Oracao-do-terco-1-2048.webp` (texto de apoio das orações) e `images.jpg` (referência visual). Repositório remoto: https://github.com/marcosAlRocha/terco-virtual. A base Flutter (T1) existe; domínio, voz e telas reais ainda estão por fazer.
+`docs/DECISOES.md` é a fonte de verdade do contexto do projeto. Assets: `Oracao-do-terco-1-2048.webp` (texto de apoio das orações) e `images.jpg` (referência visual). Repositório remoto: https://github.com/marcosAlRocha/terco-virtual. Concluídas: T1 (base), T2 (domínio) e T6 (fundo/identidade). Por fazer: T3 (voz), T4 (tela inicial), T5 (configurações) e T7 (builds).
 
 ## Comandos
 
@@ -20,13 +20,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 App móvel simples para ajudar a rezar o terço. **Escopo atual: somente Android.** Não dedicar esforço a iOS (builds, CI para macOS etc.) por ora. Funciona 100% offline: sem API, backend nem banco externo. Projeto pequeno e especial para o Marcos: prioridade é simplicidade com boa UI/UX.
 
-## Stack e arquitetura planejada
+## Stack e arquitetura
 
 - **Flutter** (Expo/React Native foi avaliado e descartado).
 - **Camadas:** `domain` (Dart puro, sem Flutter nem plugins), `data` e `presentation`. A camada `application` é adiada até haver lógica que a justifique (ex.: controller da T4). Injeção por construtor, sem framework de DI. Logger abstrato (info/warn/error); erros globais vão para o logger sem derrubar o app.
-- **Voz:** a interface `Speaker` fica em `domain` e a implementação do plugin, isolada em `data`. síntese de voz nativa do aparelho, seguindo a ideia do projeto gift-maze (Web Speech API, `public/js/reactions.js`, ADR-0009): interface fina `Speaker` injetável, fila limitada, escolha de voz preferindo pt-BR com fallback. Configurações permitem escolher voz e velocidade.
-- **UI:** esquema claro em tons de pérola; tela inicial com imagem de fundo e o terço desenhado, onde cada conta ganha destaque/brilho conforme se reza. Referência: terço de cristal com contas douradas (`images.jpg`). Fundo pode ser gerado no Blender (instalado na máquina do Marcos).
-- **Conteúdo:** fonte https://formacao.cancaonova.com/espiritualidade/oracao/como-rezar-o-santo-rosario/. Mistérios por dia: Gozosos (seg, sáb), Luminosos (qui), Dolorosos (ter, sex), Gloriosos (qua, dom). Os textos das orações ainda precisam ser conferidos na fonte.
+- **Voz (T3):** síntese de voz nativa do aparelho. A interface `Speaker` fica em `domain` e a implementação do plugin, isolada em `data`. Sem fila: uma nova fala interrompe a anterior. A escolha de voz é a classe pura `VoiceSelector` (pt-BR, depois qualquer pt, depois a padrão, com fallback no log). Falha da voz nunca derruba o app (estado indisponível + log). Configurações (T5) permitem escolher voz e velocidade. A decisão da T3 está aberta a ajuste.
+- **UI:** esquema claro em tons de pérola (`PearlPalette`, ver `docs/ASSETS.md`); tela inicial com imagem de fundo e o terço desenhado, onde cada conta ganha destaque/brilho conforme se reza. Fundos gerados no Blender em `assets/images/` (retrato); o padrão é o `fundo_*_destaque.webp` (A). A fonte do render está em `tools/blender/` (ver o README de lá).
+- **Conteúdo (T2, concluída):** o domínio do terço está em `lib/domain/rosary/`. Fonte: https://formacao.cancaonova.com/espiritualidade/oracao/como-rezar-o-santo-rosario/. Mistérios por dia: Gozosos (seg, sáb), Luminosos (qui), Dolorosos (ter, sex), Gloriosos (qua, dom). `RosaryBuilder` monta 81 passos (83 com a introdução opcional) sobre 59 contas físicas; passos sem conta própria herdam a anterior. Textos validados (`docs/ORACOES-PARA-VALIDAR.md`).
 
 ## Processo de trabalho
 
