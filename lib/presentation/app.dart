@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:terco_virtual/domain/logging/logger.dart';
+import 'package:terco_virtual/application/rosary_controller.dart';
 import 'package:terco_virtual/presentation/screens/home_screen.dart';
 import 'package:terco_virtual/presentation/screens/settings_screen.dart';
 import 'package:terco_virtual/presentation/theme/app_theme.dart';
@@ -11,9 +11,9 @@ abstract final class AppRoutes {
 }
 
 class TercoApp extends StatelessWidget {
-  const TercoApp({super.key, required this.logger});
+  const TercoApp({super.key, required this.controller});
 
-  final Logger logger;
+  final RosaryController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +23,7 @@ class TercoApp extends StatelessWidget {
       theme: AppTheme.light(),
       initialRoute: AppRoutes.home,
       routes: {
-        AppRoutes.home: (_) => const HomeScreen(),
+        AppRoutes.home: (_) => HomeScreen(controller: controller),
         AppRoutes.settings: (_) => const SettingsScreen(),
       },
     );
