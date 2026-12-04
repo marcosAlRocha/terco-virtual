@@ -61,6 +61,7 @@ flutter:
   # Fundos gerados no Blender (ver tools/blender e docs/ASSETS.md).
   assets:
     - assets/images/
+    - assets/rosary/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

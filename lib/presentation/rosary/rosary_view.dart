@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:terco_virtual/presentation/rosary/rosary_geometry.dart';
 import 'package:terco_virtual/presentation/rosary/rosary_painters.dart';
+import 'package:terco_virtual/presentation/rosary/rosary_sprites.dart';
 
 /// O terço desenhado, com a conta atual pulsando.
 ///
@@ -34,6 +35,37 @@ class _RosaryViewState extends State<RosaryView>
     curve: Curves.easeInOut,
   );
 
+  RosarySprites? _sprites;
+  bool _disposed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSprites();
+  }
+
+  /// Carrega as imagens das peças. Enquanto não chegam (ou se falharem), o
+  /// terço é desenhado só com gradientes.
+  Future<void> _loadSprites() async {
+    try {
+      final sprites = await RosarySprites.load();
+      if (_disposed) {
+        sprites.dispose();
+        return;
+      }
+      setState(() => _sprites = sprites);
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'terço virtual',
+          context: ErrorDescription('ao carregar as imagens do terço'),
+        ),
+      );
+    }
+  }
+
   Size? _geometrySize;
   RosaryGeometry? _geometry;
   bool _animating = false;
@@ -55,7 +87,9 @@ class _RosaryViewState extends State<RosaryView>
 
   @override
   void dispose() {
+    _disposed = true;
     _pulse.dispose();
+    _sprites?.dispose();
     super.dispose();
   }
 
@@ -88,6 +122,7 @@ class _RosaryViewState extends State<RosaryView>
                     painter: RosaryBeadsPainter(
                       geometry: geometry,
                       currentBead: widget.currentBead,
+                      sprites: _sprites,
                     ),
                   ),
                   CustomPaint(

@@ -108,8 +108,8 @@ class _Content extends StatelessWidget {
         return Column(
           children: [
             header,
-            Expanded(flex: 9, child: rosary),
-            Expanded(flex: 10, child: prayer),
+            Expanded(flex: 11, child: rosary),
+            Expanded(flex: 9, child: prayer),
             controls,
           ],
         );

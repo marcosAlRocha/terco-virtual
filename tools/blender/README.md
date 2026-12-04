@@ -12,7 +12,12 @@ for v in phone_destaque tablet_destaque phone_discreto tablet_discreto icon logo
   "$BLENDER" -b -P tools/blender/render.py -- --variant $v --samples 128 --out tools/blender/out
 done
 
-# 2) Assets do app (WebP, ícones, splash) e medição de contraste.
+# 1b) Peças do terço (contas, medalha, crucifixo), com fundo transparente.
+for piece in conta_cristal conta_ouro medalha crucifixo; do
+  "$BLENDER" -b -P tools/blender/render_pecas.py -- --piece $piece --samples 128 --out tools/blender/out
+done
+
+# 2) Assets do app (WebP, ícones, splash, peças em assets/rosary/) e medição de contraste.
 "$BLENDER" -b -P tools/blender/postprocess.py
 ```
 

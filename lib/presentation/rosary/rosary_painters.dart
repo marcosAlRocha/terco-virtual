@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:terco_virtual/presentation/rosary/rosary_geometry.dart';
+import 'package:terco_virtual/presentation/rosary/rosary_sprites.dart';
 
 abstract final class _Rosary {
   static const chain = Color(0xFFC9B27A);
@@ -39,9 +41,17 @@ abstract final class _Rosary {
 /// Só é redesenhada quando o progresso muda. Contas já rezadas (e a atual)
 /// ficam acesas e com um brilho suave; as demais ficam foscas.
 class RosaryBeadsPainter extends CustomPainter {
-  RosaryBeadsPainter({required this.geometry, required this.currentBead});
+  RosaryBeadsPainter({
+    required this.geometry,
+    required this.currentBead,
+    this.sprites,
+  });
 
   final RosaryGeometry geometry;
+
+  /// Imagens das peças. Sem elas (ainda carregando ou falha), o terço é
+  /// desenhado só com gradientes.
+  final RosarySprites? sprites;
 
   /// Conta do passo atual (0 a 58); nulo quando o passo é na cruz.
   final int? currentBead;
@@ -71,8 +81,14 @@ class RosaryBeadsPainter extends CustomPainter {
     }
 
     final medalLit = current != null && current >= 3;
-    _paintMedal(canvas, g, lit: medalLit);
-    _paintCross(canvas, g, lit: true);
+    final art = sprites;
+    if (art != null) {
+      _paintSpriteMedal(canvas, g, art, lit: medalLit);
+      _paintSpriteCross(canvas, g, art);
+    } else {
+      _paintMedal(canvas, g, lit: medalLit);
+      _paintCross(canvas, g, lit: true);
+    }
 
     for (var i = 0; i < RosaryGeometry.beadCount; i++) {
       final lit = current != null && i <= current;
@@ -80,8 +96,103 @@ class RosaryBeadsPainter extends CustomPainter {
           i == 0 ||
           (i >= RosaryGeometry.tailBeadCount &&
               (i - RosaryGeometry.tailBeadCount) % 11 == 0);
-      _paintBead(canvas, g.beads[i], g.radii[i], lit: lit, gold: gold);
+      if (art != null) {
+        _paintSpriteBead(
+          canvas,
+          g.beads[i],
+          g.radii[i],
+          art,
+          lit: lit,
+          gold: gold,
+        );
+      } else {
+        _paintBead(canvas, g.beads[i], g.radii[i], lit: lit, gold: gold);
+      }
     }
+  }
+
+  /// Contas foscas (ainda não rezadas): menos cor e mais transparência.
+  static final _dimFilter = ColorFilter.matrix(<double>[
+    0.78, 0.20, 0.05, 0, 8, //
+    0.14, 0.82, 0.05, 0, 8,
+    0.14, 0.20, 0.66, 0, 8,
+    0, 0, 0, 0.86, 0,
+  ]);
+
+  void _paintShadow(Canvas canvas, Offset center, double radius) {
+    final shadowCenter = center.translate(radius * 0.18, radius * 0.3);
+    final paint = Paint()
+      ..shader =
+          RadialGradient(
+            colors: [
+              const Color(0xFF5A4A2A).withValues(alpha: 0.4),
+              const Color(0xFF5A4A2A).withValues(alpha: 0),
+            ],
+          ).createShader(
+            Rect.fromCircle(center: shadowCenter, radius: radius * 1.25),
+          );
+    canvas.drawCircle(shadowCenter, radius * 1.25, paint);
+  }
+
+  void _paintSpriteBead(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    RosarySprites art, {
+    required bool lit,
+    required bool gold,
+  }) {
+    _paintShadow(canvas, center, radius);
+    final image = gold ? art.goldBead : art.crystalBead;
+    final side = radius * RosarySprites.beadFrame;
+    final dst = Rect.fromCenter(center: center, width: side, height: side);
+    _drawSprite(canvas, image, dst, lit: lit);
+  }
+
+  void _paintSpriteMedal(
+    Canvas canvas,
+    RosaryGeometry g,
+    RosarySprites art, {
+    required bool lit,
+  }) {
+    final height = g.medalSize.height * RosarySprites.medalBleed;
+    final width = height * art.medal.width / art.medal.height;
+    final dst = Rect.fromCenter(
+      center: g.medalCenter,
+      width: width,
+      height: height,
+    );
+    _paintShadow(canvas, g.medalCenter, g.medalSize.height * 0.5);
+    _drawSprite(canvas, art.medal, dst, lit: lit);
+  }
+
+  void _paintSpriteCross(Canvas canvas, RosaryGeometry g, RosarySprites art) {
+    final height = g.crossSize.height * RosarySprites.crossBleed;
+    final width = height * art.cross.width / art.cross.height;
+    final dst = Rect.fromCenter(
+      center: g.crossCenter,
+      width: width,
+      height: height,
+    );
+    _paintShadow(canvas, g.crossCenter, g.crossSize.height * 0.4);
+    _drawSprite(canvas, art.cross, dst, lit: true);
+  }
+
+  void _drawSprite(
+    Canvas canvas,
+    ui.Image image,
+    Rect dst, {
+    required bool lit,
+  }) {
+    final paint = Paint()..filterQuality = FilterQuality.medium;
+    if (!lit) paint.colorFilter = _dimFilter;
+    final src = Rect.fromLTWH(
+      0,
+      0,
+      image.width.toDouble(),
+      image.height.toDouble(),
+    );
+    canvas.drawImageRect(image, src, dst, paint);
   }
 
   void _paintHalo(Canvas canvas, Offset center, double radius, double alpha) {
@@ -195,7 +306,9 @@ class RosaryBeadsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(RosaryBeadsPainter old) =>
-      !identical(old.geometry, geometry) || old.currentBead != currentBead;
+      !identical(old.geometry, geometry) ||
+      old.currentBead != currentBead ||
+      !identical(old.sprites, sprites);
 }
 
 /// Camada animada: o brilho pulsante da conta (ou da cruz) do passo atual.
