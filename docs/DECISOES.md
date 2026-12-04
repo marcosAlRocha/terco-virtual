@@ -28,7 +28,8 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 - Síntese de voz nativa do aparelho, via plugin Flutter (ex.: `flutter_tts`), funcionando offline.
 - A interface `Speaker` (speak, stop, estado, vozes disponíveis, rate) fica em `domain`; a implementação do plugin fica isolada em `data`. Isso permite testar a lógica com um `FakeSpeaker`.
 - **Sem fila:** uma nova fala interrompe a anterior.
-- A escolha de voz é uma classe pura, `VoiceSelector`: prefere pt-BR, depois qualquer pt, depois a padrão do aparelho, registrando o fallback no log.
+- A escolha de voz é uma classe pura, `VoiceSelector`. Como o app funciona offline, vozes **locais têm prioridade sobre as que exigem internet**. Ordem: pt-BR local, qualquer pt local, pt-BR que exige internet, qualquer pt que exige internet, voz padrão do aparelho. Vozes não instaladas nunca são escolhidas, e cada fallback é registrado no log. Essa política foi definida depois que um teste no aparelho (Google TTS) escolheu uma voz de rede; ela continua aberta a ajuste.
+- Detalhes do plugin `flutter_tts` no Android: nunca ativar `awaitSpeakCompletion` (com ele o plugin descarta a fala nova enquanto outra está em andamento); o `<queries>` do serviço de TTS é obrigatório no manifest (Android 11+); o motor leva cerca de 1,2 s para iniciar a primeira fala; ao interromper, o estado passa por um `idle` rápido antes do novo `speaking` (a T4 deve evitar que o indicador pisque).
 - Falha da voz (sem motor TTS, voz removida) nunca derruba o app: o estado do `Speaker` vira indisponível e o erro é registrado. O aviso ao usuário fica na tela inicial (T4).
 - A tela de configurações (T5) permite escolher a voz e a velocidade.
 - A decisão da T3 fica aberta a ajuste posterior, se não ficar do gosto do Marcos ou houver algo errado.
