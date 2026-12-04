@@ -94,9 +94,9 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
   2. domínio do terço (concluída)
   3. voz (concluída)
   4. tela inicial (concluída)
-  5. configurações (em andamento)
+  5. configurações (concluída)
   6. fundo e identidade (concluída)
-  7. builds (somente Android)
+  7. builds (somente Android; **em aberto de propósito**, ver "Entrega e builds")
 - Board: https://github.com/users/marcosAlRocha/projects/8
 - Ambiente: Claude Code no terminal como principal para programar; app desktop para planejar e acompanhar.
 - Repositório: https://github.com/marcosAlRocha/terco-virtual
@@ -106,6 +106,27 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 - Dev Java sênior.
 - Valoriza rastreabilidade, monitoramento, resiliência, clean code, SOLID, orientação a objetos e reuso.
 
+## Entrega e builds (tarefa 7)
+
+**Decisão (04/12/2026):** por ora o entregável é **o app instalado no aparelho do Marcos**, sem Play Store. A tarefa 7 (#7) fica **aberta** para voltarmos e fechar o fluxo completo de publicação mais adiante.
+
+**O que já existe**
+- `flutter build apk --release` gera `build/app/outputs/flutter-apk/app-release.apk` (versão `1.0.0+1`, cerca de 47,6 MB com todas as arquiteturas; um APK só de arm64 ficaria bem menor, com `--split-per-abi`). `flutter install -d <aparelho> --release` instala.
+- O release está **assinado com a chave de depuração** do Flutter (`signingConfig = debug`). Serve para instalar no aparelho do Marcos, mas **não serve para a Play Store**: ao trocar para a chave própria, será preciso desinstalar e reinstalar o app.
+- O release não declara a permissão `INTERNET` (só o debug declara): o app não usa rede por conta própria; as vozes de rede são do motor de TTS.
+
+**Medições em release** (Redmi, modelo 2312DRA50G, Android 16, tela de até 120 Hz, brilho do terço animando o tempo todo)
+- Abertura a frio: 0,7 a 1,1 s até a tela aparecer (cerca de 15 s em modo debug).
+- Quadros: em média 6,5 a 8,3 ms (construção ~2 ms, desenho ~4 ms); cerca de 99% dos quadros ficam abaixo de 16,7 ms (60 fps). No limite de 120 Hz (8,3 ms), de 10% a 40% dos quadros passam, o que não afeta o uso. O carregamento inicial das imagens do terço gera um quadro lento (~490 ms) na abertura.
+- Medido em aparelho de linha média-alta; em um mais fraco o resultado pode ser pior.
+
+**Ficou para depois (o que falta da tarefa 7)**
+- Pipeline de CI no GitHub Actions: analisar, testar e gerar o APK/AAB a cada push e PR, com cache de dependências; falha em qualquer etapa bloqueia o merge.
+- Keystore próprio, guardado **só no GitHub Secrets**, nunca no repositório. Uma chave perdida impede atualizar o app depois de publicado.
+- Versionamento semântico e número de build automático.
+- Documentar a publicação na Play Console (a conta de desenvolvedor Google tem custo e passos que dependem do Marcos).
+
 ## Próximos passos
 
-- Tarefa 5 (configurações de voz e velocidade) e, por fim, a 7 (builds).
+- Fechar a tarefa 7 quando o Marcos quiser seguir para a publicação.
+- Acabamento visual, deixado para depois de um entregável completo: uma visão aproximada que acompanhe a conta atual (a conta ativa grande no centro, com o terço completo como um mapa pequeno), para mostrar melhor o cristal e o ouro.
