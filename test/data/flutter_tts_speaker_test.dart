@@ -342,6 +342,75 @@ void main() {
     });
   });
 
+  group('conclusão natural da fala', () {
+    Future<List<String>> record() async {
+      await speaker.initialize();
+      final log = <String>[];
+      speaker.stateChanges.listen((s) => log.add('estado:${s.name}'));
+      speaker.completions.listen((_) => log.add('CONCLUIU'));
+      return log;
+    }
+
+    test('o término natural emite a conclusão', () async {
+      final log = await record();
+
+      await nativeEvent('speak.onStart');
+      await nativeEvent('speak.onComplete');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(log, ['estado:speaking', 'estado:idle', 'CONCLUIU']);
+    });
+
+    test('o cancelamento nativo não emite a conclusão', () async {
+      final log = await record();
+
+      await nativeEvent('speak.onStart');
+      await nativeEvent('speak.onCancel');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(log, ['estado:speaking', 'estado:idle']);
+    });
+
+    test('stop() não emite a conclusão', () async {
+      final log = await record();
+      await nativeEvent('speak.onStart');
+
+      await speaker.stop();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(log, isNot(contains('CONCLUIU')));
+    });
+
+    test('estados e conclusões chegam na ordem em que aconteceram', () async {
+      final log = await record();
+
+      // Uma fala é cortada por outra e a segunda termina sozinha.
+      await nativeEvent('speak.onStart');
+      await nativeEvent('speak.onCancel');
+      await nativeEvent('speak.onStart');
+      await nativeEvent('speak.onComplete');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(log, [
+        'estado:speaking',
+        'estado:idle',
+        'estado:speaking',
+        'estado:idle',
+        'CONCLUIU',
+      ]);
+    });
+
+    test('indisponível: eventos nativos não emitem a conclusão', () async {
+      onCall = (call) => throw PlatformException(code: 'x');
+      final log = await record();
+
+      await nativeEvent('speak.onComplete');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(log, isNot(contains('CONCLUIU')));
+    });
+  });
+
   group('parar', () {
     test('stop chama o plugin e volta para idle', () async {
       await speaker.initialize();

@@ -25,14 +25,22 @@ class FakeSpeaker implements Speaker {
   double rate = SpeechRate.normal;
   int stopCount = 0;
 
-  final _controller = StreamController<SpeakerState>.broadcast();
+  // Estados e conclusões saem do mesmo controlador, para chegarem na ordem em
+  // que aconteceram, como no adaptador real.
+  static const _completed = Object();
+  final _events = StreamController<Object>.broadcast();
   SpeakerState _state = SpeakerState.idle;
 
   @override
   SpeakerState get state => _state;
 
   @override
-  Stream<SpeakerState> get stateChanges => _controller.stream;
+  Stream<SpeakerState> get stateChanges =>
+      _events.stream.where((e) => e is SpeakerState).cast<SpeakerState>();
+
+  @override
+  Stream<void> get completions =>
+      _events.stream.where((e) => identical(e, _completed));
 
   @override
   Future<void> initialize() async {}
@@ -56,6 +64,8 @@ class FakeSpeaker implements Speaker {
     }
     spoken.add(text);
     current = text;
+    // Como o motor real: trocar de fala cancela a anterior (idle) e começa a nova.
+    if (_state == SpeakerState.speaking) _emit(SpeakerState.idle);
     _emit(SpeakerState.speaking);
   }
 
@@ -66,18 +76,22 @@ class FakeSpeaker implements Speaker {
     if (_state != SpeakerState.unavailable) _emit(SpeakerState.idle);
   }
 
-  /// Simula o fim natural da fala.
+  /// Simula o fim natural da fala (emite `completions`, ao contrário de [stop]).
   void finishSpeaking() {
+    final wasSpeaking = _state == SpeakerState.speaking;
     current = null;
-    if (_state == SpeakerState.speaking) _emit(SpeakerState.idle);
+    if (wasSpeaking) {
+      _emit(SpeakerState.idle);
+      _events.add(_completed);
+    }
   }
 
   @override
-  Future<void> dispose() => _controller.close();
+  Future<void> dispose() => _events.close();
 
   void _emit(SpeakerState next) {
     if (_state == next) return;
     _state = next;
-    _controller.add(next);
+    _events.add(next);
   }
 }

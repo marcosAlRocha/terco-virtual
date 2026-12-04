@@ -20,20 +20,34 @@ class FlutterTtsSpeaker implements Speaker {
 
   final FlutterTts _tts;
   final Logger _logger;
-  final _controller = StreamController<SpeakerState>.broadcast();
+  // Estados e conclusões saem do mesmo controlador, para chegarem na ordem em
+  // que aconteceram (fluxos de controladores diferentes não garantem ordem).
+  static const _completed = Object();
+  final _events = StreamController<Object>.broadcast();
   SpeakerState _state = SpeakerState.idle;
 
   @override
   SpeakerState get state => _state;
 
   @override
-  Stream<SpeakerState> get stateChanges => _controller.stream;
+  Stream<SpeakerState> get stateChanges =>
+      _events.stream.where((e) => e is SpeakerState).cast<SpeakerState>();
+
+  @override
+  Stream<void> get completions =>
+      _events.stream.where((e) => identical(e, _completed));
 
   @override
   Future<void> initialize() async {
     try {
       _tts.setStartHandler(() => _setState(SpeakerState.speaking));
-      _tts.setCompletionHandler(() => _setState(SpeakerState.idle));
+      _tts.setCompletionHandler(() {
+        _setState(SpeakerState.idle);
+        // Só o término natural vale; o cancelamento tem o seu próprio evento.
+        if (_state != SpeakerState.unavailable && !_events.isClosed) {
+          _events.add(_completed);
+        }
+      });
       _tts.setCancelHandler(() => _setState(SpeakerState.idle));
       _tts.setErrorHandler((message) {
         _logger.error('Erro na síntese de voz: $message');
@@ -140,7 +154,7 @@ class FlutterTtsSpeaker implements Speaker {
 
   @override
   Future<void> dispose() async {
-    await _controller.close();
+    await _events.close();
   }
 
   Future<List<Voice>> _readVoices() async {
@@ -176,6 +190,6 @@ class FlutterTtsSpeaker implements Speaker {
     if (_state == next) return;
     if (_state == SpeakerState.unavailable && !recover) return;
     _state = next;
-    if (!_controller.isClosed) _controller.add(next);
+    if (!_events.isClosed) _events.add(next);
   }
 }

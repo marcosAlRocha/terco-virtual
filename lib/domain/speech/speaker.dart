@@ -14,6 +14,11 @@ abstract interface class Speaker {
   /// Emite a cada mudança de [state].
   Stream<SpeakerState> get stateChanges;
 
+  /// Emite quando uma fala **termina sozinha**. Nunca emite quando a fala é
+  /// interrompida ([stop] ou uma nova fala): é o que permite avançar sozinho
+  /// para o próximo passo sem confundir fim com cancelamento.
+  Stream<void> get completions;
+
   /// Prepara o motor de voz. Pode ser chamado de novo para tentar recuperar
   /// um motor que ficou [SpeakerState.unavailable].
   Future<void> initialize();

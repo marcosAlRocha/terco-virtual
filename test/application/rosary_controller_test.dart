@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:terco_virtual/application/rosary_controller.dart';
 import 'package:terco_virtual/domain/rosary/mystery_set.dart';
 import 'package:terco_virtual/domain/rosary/rosary_step.dart';
 import 'package:terco_virtual/domain/speech/speaker_state.dart';
-import 'package:terco_virtual/domain/speech/voice.dart';
 
 import '../support/fake_speaker.dart';
 import '../support/rosary_test_app.dart';
@@ -33,20 +33,6 @@ void main() {
       addTearDown(controller.dispose);
 
       expect(controller.mysterySet, MysterySet.dolorosos);
-    });
-
-    test('start escolhe a voz pt-BR local e não marca indisponível', () async {
-      speaker.voices = const [
-        Voice(name: 'en', locale: 'en-US'),
-        Voice(name: 'pt-br-local', locale: 'pt-BR'),
-      ];
-      final controller = buildController(speaker);
-      addTearDown(controller.dispose);
-
-      await controller.start();
-
-      expect(speaker.voice?.name, 'pt-br-local');
-      expect(controller.voiceUnavailable, isFalse);
     });
 
     test('start com motor indisponível liga o modo só texto', () async {
@@ -233,6 +219,229 @@ void main() {
       expect(seen, isNot(contains(false)));
       expect(controller.isSpeaking, isTrue);
     });
+  });
+
+  group('reprodução automática', () {
+    late FakePreferences preferences;
+
+    setUp(() {
+      preferences = FakePreferences()
+        ..autoAdvance = true
+        ..pauseBetweenPrayers = const Duration(milliseconds: 30);
+    });
+
+    RosaryController build() {
+      final controller = buildController(speaker, preferences: preferences);
+      addTearDown(controller.dispose);
+      return controller;
+    }
+
+    Future<void> pause([int ms = 80]) =>
+        Future<void>.delayed(Duration(milliseconds: ms));
+
+    test(
+      'ao terminar a fala, espera a pausa e avança falando o próximo',
+      () async {
+        final controller = build();
+        await controller.start();
+        controller.toggleReading();
+        await settle();
+        expect(controller.progress.index, 0);
+
+        speaker.finishSpeaking();
+        expect(controller.progress.index, 0, reason: 'ainda na pausa');
+        await pause();
+
+        expect(controller.progress.index, 1);
+        expect(speaker.current, controller.current.text);
+      },
+    );
+
+    test('percorre vários passos sozinho', () async {
+      final controller = build();
+      await controller.start();
+      controller.toggleReading();
+      await settle();
+
+      for (var i = 0; i < 3; i++) {
+        speaker.finishSpeaking();
+        await pause();
+      }
+
+      expect(controller.progress.index, 3);
+    });
+
+    test('no modo manual não avança sozinho', () async {
+      preferences.autoAdvance = false;
+      final controller = build();
+      await controller.start();
+      controller.toggleReading();
+      await settle();
+
+      speaker.finishSpeaking();
+      await pause();
+
+      expect(controller.progress.index, 0);
+    });
+
+    test('a leitura desligada nunca avança', () async {
+      final controller = build();
+      await controller.start();
+
+      speaker.finishSpeaking();
+      await pause();
+
+      expect(controller.progress.index, 0);
+    });
+
+    test('cancelar a fala (stop) não avança', () async {
+      final controller = build();
+      await controller.start();
+      controller.toggleReading();
+      await settle();
+
+      await speaker.stop();
+      await pause();
+
+      expect(controller.progress.index, 0);
+    });
+
+    test('interromper por uma nova fala não avança', () async {
+      final controller = build();
+      await controller.start();
+      controller.toggleReading();
+      await settle();
+
+      // O usuário avança no meio da fala: a anterior é cancelada, sem completar.
+      controller.next();
+      await pause();
+
+      expect(controller.progress.index, 1);
+    });
+
+    test('pausar durante a espera cancela o avanço', () async {
+      final controller = build();
+      await controller.start();
+      controller.toggleReading();
+      await settle();
+      speaker.finishSpeaking();
+
+      controller.toggleReading();
+      await pause();
+
+      expect(controller.progress.index, 0);
+      expect(controller.isReading, isFalse);
+    });
+
+    test('avançar à mão durante a espera não pula um passo', () async {
+      final controller = build();
+      await controller.start();
+      controller.toggleReading();
+      await settle();
+      speaker.finishSpeaking();
+
+      controller.next();
+      await pause();
+
+      expect(controller.progress.index, 1);
+    });
+
+    test(
+      'voltar durante a espera continua no automático a partir do novo passo',
+      () async {
+        final controller = build();
+        await controller.start();
+        controller.toggleReading();
+        controller.next();
+        controller.next();
+        await settle();
+        speaker.finishSpeaking();
+
+        controller.previous();
+        await settle();
+        expect(controller.progress.index, 1);
+        speaker.finishSpeaking();
+        await pause();
+
+        expect(controller.progress.index, 2);
+      },
+    );
+
+    test('desligar o automático durante a espera cancela o avanço', () async {
+      final controller = build();
+      await controller.start();
+      controller.toggleReading();
+      await settle();
+      speaker.finishSpeaking();
+
+      preferences.autoAdvance = false;
+      await pause();
+
+      expect(controller.progress.index, 0);
+    });
+
+    test('trocar de mistério ou reiniciar cancela o avanço pendente', () async {
+      final controller = build();
+      await controller.start();
+      controller.toggleReading();
+      await settle();
+      speaker.finishSpeaking();
+
+      controller.selectMystery(MysterySet.gloriosos);
+      await pause();
+
+      expect(controller.progress.index, 0);
+    });
+
+    test('no último passo, ao terminar a fala, a leitura para', () async {
+      final controller = build();
+      await controller.start();
+      while (controller.canGoNext) {
+        controller.next();
+      }
+      controller.toggleReading();
+      await settle();
+      expect(controller.isReading, isTrue);
+
+      speaker.finishSpeaking();
+      await pause();
+
+      expect(controller.isReading, isFalse);
+      expect(controller.progress.isLast, isTrue);
+    });
+
+    test('o término da fala anterior, que chega depois de avançar, é ignorado', () async {
+      final controller = build();
+      await controller.start();
+      controller.toggleReading();
+      await settle();
+
+      // A fala do passo 0 termina e, antes de o evento ser entregue, o usuário
+      // já foi para o 1 e o 2: aquele término não pode valer para o passo 2.
+      speaker.finishSpeaking();
+      controller.next();
+      controller.next();
+      await pause();
+
+      expect(controller.progress.index, 2);
+    });
+
+    test(
+      'avançar rápido e deixar a fala terminar continua no automático',
+      () async {
+        final controller = build();
+        await controller.start();
+        controller.toggleReading();
+        await settle();
+
+        controller.next();
+        controller.next();
+        speaker.finishSpeaking();
+        await pause();
+
+        expect(controller.progress.index, 3);
+      },
+    );
   });
 
   group('trocar mistério', () {

@@ -61,6 +61,56 @@ void main() {
     await speaker.dispose();
   });
 
+  group('conclusão natural', () {
+    test('finishSpeaking emite a conclusão, depois do idle', () async {
+      final speaker = FakeSpeaker();
+      final log = <String>[];
+      speaker.stateChanges.listen((s) => log.add(s.name));
+      speaker.completions.listen((_) => log.add('CONCLUIU'));
+
+      await speaker.speak('oi');
+      speaker.finishSpeaking();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(log, ['speaking', 'idle', 'CONCLUIU']);
+      await speaker.dispose();
+    });
+
+    test('stop e interrupção por nova fala não emitem a conclusão', () async {
+      final speaker = FakeSpeaker();
+      var completions = 0;
+      speaker.completions.listen((_) => completions++);
+
+      await speaker.speak('primeira');
+      await speaker.speak('segunda');
+      await speaker.stop();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(completions, 0);
+      await speaker.dispose();
+    });
+
+    test(
+      'uma nova fala sobre outra passa por idle antes de speaking',
+      () async {
+        final speaker = FakeSpeaker();
+        final states = <SpeakerState>[];
+        speaker.stateChanges.listen(states.add);
+
+        await speaker.speak('primeira');
+        await speaker.speak('segunda');
+        await Future<void>.delayed(Duration.zero);
+
+        expect(states, [
+          SpeakerState.speaking,
+          SpeakerState.idle,
+          SpeakerState.speaking,
+        ]);
+        await speaker.dispose();
+      },
+    );
+  });
+
   test('velocidade é saneada', () async {
     final speaker = FakeSpeaker();
 
