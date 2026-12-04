@@ -29,12 +29,30 @@ class RosaryGeometry {
   static const tailBeadCount = 4;
   static const loopBeadCount = 55;
 
-  // Perímetro do laço em "unidades" de espaçamento: 55 contas + 2 de folga da medalha.
-  static const _perimeterUnits = 57.0;
-  static const _loopStartUnits = 1.5;
-  // Altura além do laço: margem do topo (0,7) + cauda até a base da cruz (8,3).
-  static const _extraHeightUnits = 9.0;
-  static const _extraWidthUnits = 1.4;
+  // Raios das contas em unidades de espaçamento. As contas quase se tocam, como
+  // num terço de verdade; as do Pai-Nosso são maiores.
+  static const _beadRadiusUnits = 0.47;
+  static const _largeBeadRadiusUnits = 0.68;
+  static const _beadGapUnits = 0.06;
+
+  // Distância, ao longo do laço, da medalha até a primeira conta (e da última até a medalha).
+  static const _loopMarginUnits = 1.5;
+
+  // Comprimento do laço em unidades: margens + contas encostadas umas nas outras.
+  static final double _loopSpanUnits = () {
+    var total = 2 * _loopMarginUnits;
+    for (var j = 1; j < loopBeadCount; j++) {
+      total += _loopRadiusUnits(j - 1) + _loopRadiusUnits(j) + _beadGapUnits;
+    }
+    return total;
+  }();
+
+  static double _loopRadiusUnits(int j) =>
+      j % 11 == 0 ? _largeBeadRadiusUnits : _beadRadiusUnits;
+
+  // Altura além do laço: margem do topo (0,7) + cauda até a base da cruz (8,9).
+  static const _extraHeightUnits = 9.6;
+  static const _extraWidthUnits = 1.5;
 
   final Size size;
 
@@ -71,7 +89,7 @@ class RosaryGeometry {
     var rho = 1.0;
     for (var i = 0; i <= 14; i++) {
       final candidate = 0.7 + i * 0.05;
-      final k = _perimeterUnits / _ellipsePerimeter(1, candidate);
+      final k = _loopSpanUnits / _ellipsePerimeter(1, candidate);
       final fitWidth = width / (2 * k + _extraWidthUnits);
       final fitHeight = height / (2 * candidate * k + _extraHeightUnits);
       final best = math.min(fitWidth, fitHeight);
@@ -81,7 +99,7 @@ class RosaryGeometry {
       }
     }
 
-    final k = _perimeterUnits / _ellipsePerimeter(1, rho);
+    final k = _loopSpanUnits / _ellipsePerimeter(1, rho);
     final rx = k * unit;
     final ry = rho * rx;
     final used = 2 * ry + _extraHeightUnits * unit;
@@ -90,19 +108,26 @@ class RosaryGeometry {
     final medal = Offset(center.dx, center.dy + ry);
 
     final beads = List<Offset>.filled(beadCount, Offset.zero);
-    final radii = List<double>.filled(beadCount, 0.42 * unit);
+    final radii = List<double>.filled(beadCount, _beadRadiusUnits * unit);
 
     // Cauda, de baixo (junto da cruz) para cima (junto da medalha).
+    const tailOffsets = [4.9, 3.7, 2.7, 1.7];
     for (var i = 0; i < tailBeadCount; i++) {
-      beads[i] = Offset(medal.dx, medal.dy + (4.7 - i) * unit);
+      beads[i] = Offset(medal.dx, medal.dy + tailOffsets[i] * unit);
     }
-    radii[0] = 0.62 * unit;
+    radii[0] = _largeBeadRadiusUnits * unit;
 
-    // Laço: espaçamento igual ao longo do arco, no sentido horário.
+    // Laço: contas encostadas ao longo do arco, no sentido horário.
     final path = _ArcLengthTable(rx, ry, center);
+    var distance = _loopMarginUnits * unit;
     for (var j = 0; j < loopBeadCount; j++) {
-      beads[tailBeadCount + j] = path.pointAt((_loopStartUnits + j) * unit);
-      if (j % 11 == 0) radii[tailBeadCount + j] = 0.62 * unit;
+      final radius = _loopRadiusUnits(j) * unit;
+      if (j > 0) {
+        distance +=
+            _loopRadiusUnits(j - 1) * unit + radius + _beadGapUnits * unit;
+      }
+      beads[tailBeadCount + j] = path.pointAt(distance);
+      radii[tailBeadCount + j] = radius;
     }
 
     return RosaryGeometry._(
@@ -113,7 +138,7 @@ class RosaryGeometry {
       loopRadiusY: ry,
       medalCenter: medal,
       medalSize: Size(1.5 * unit, 2.0 * unit),
-      crossCenter: Offset(medal.dx, medal.dy + 6.6 * unit),
+      crossCenter: Offset(medal.dx, medal.dy + 7.2 * unit),
       crossSize: Size(2.0 * unit, 3.2 * unit),
       beads: beads,
       radii: radii,

@@ -607,4 +607,5 @@ def main():
     print(f"RENDER OK: {out}")
 
 
-main()
+if __name__ == "__main__":
+    main()

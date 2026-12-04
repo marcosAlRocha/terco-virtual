@@ -9,6 +9,7 @@ Gera:
     assets/branding/icone_1024.png
     android/app/src/main/res/mipmap-*/ic_launcher.png
     android/app/src/main/res/drawable-xxhdpi/splash_logo.png
+    assets/rosary/{conta_cristal,conta_ouro,medalha,crucifixo}.webp   (peças do terço, com transparência)
 
 E imprime a razão de contraste WCAG do texto #2B2822 sobre a faixa calma de cada fundo.
 """
@@ -111,6 +112,22 @@ def padded(img, canvas):
     return out
 
 
+PIECES = ["conta_cristal", "conta_ouro", "medalha", "crucifixo"]
+
+
+def export_pieces():
+    """Peças do terço (render_pecas.py): WebP com transparência em assets/rosary/."""
+    for name in PIECES:
+        src = os.path.join(OUT, f"peca_{name}.png")
+        if not os.path.exists(src):
+            print(f"PECA {name}: peca_{name}.png não encontrado em {OUT}, ignorada")
+            continue
+        img = load(f"peca_{name}")
+        dest = os.path.join(ROOT, "assets", "rosary", f"{name}.webp")
+        size = save(img, dest, "WEBP", 90, rgba=True)
+        print(f"PECA {dest}: {img.size[0]}x{img.size[1]}, {size / 1024:.0f} KB")
+
+
 def main():
     contrast_report = {}
     for variant, fname in WEBP_NAMES.items():
@@ -150,6 +167,8 @@ def main():
     splash_dest = os.path.join(ROOT, "android", "app", "src", "main", "res", "drawable-xxhdpi", "splash_logo.png")
     size = save(padded(resized("logo", SPLASH_INNER), SPLASH_CANVAS), splash_dest, "PNG", rgba=True)
     print(f"SPLASH {splash_dest}: {size / 1024:.0f} KB")
+
+    export_pieces()
 
     ok = all(worst >= 4.5 for worst, _ in contrast_report.values())
     print("CONTRASTE AA (>= 4.5:1) em todas as faixas:", "SIM" if ok else "NAO")

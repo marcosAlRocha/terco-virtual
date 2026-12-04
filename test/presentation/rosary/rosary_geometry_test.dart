@@ -66,10 +66,20 @@ void main() {
         }
       });
 
-      test('contas vizinhas do laço ficam a um espaçamento uma da outra', () {
+      test('contas vizinhas do laço quase se tocam, sem se sobrepor', () {
         for (var i = RosaryGeometry.tailBeadCount; i < 58; i++) {
           final distance = (g.beads[i] - g.beads[i + 1]).distance;
-          expect(distance, closeTo(g.unit, g.unit * 0.05), reason: 'conta $i');
+          final touching = g.radii[i] + g.radii[i + 1];
+          expect(
+            distance,
+            greaterThanOrEqualTo(touching * 0.97),
+            reason: 'conta $i',
+          );
+          expect(
+            distance,
+            lessThanOrEqualTo(touching + g.unit * 0.2),
+            reason: 'conta $i',
+          );
         }
       });
 

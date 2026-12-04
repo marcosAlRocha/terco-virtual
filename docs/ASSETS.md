@@ -30,6 +30,19 @@ Todos os fundos são retrato (celular e tablet em pé). Só `assets/images/` est
 
 Veja `tools/blender/README.md`. Tudo sai de `tools/blender/render.py` (Blender 5.3, Cycles, semente fixa) e `postprocess.py`.
 
+## Peças do terço (`assets/rosary/`)
+
+O terço da tela inicial é montado no app com imagens renderizadas no Blender, com fundo transparente. O app posiciona as imagens pela geometria do terço (`RosaryGeometry`); o brilho e o estado das contas (rezada, atual, ainda não rezada) continuam sendo desenhados em código.
+
+| Arquivo | Tamanho | Peça |
+|---|---|---|
+| `conta_cristal.webp` | 256x256 | conta lapidada de cristal, com leve tom de gelo para destacar do fundo claro |
+| `conta_ouro.webp` | 256x256 | conta de ouro (Pai-Nosso) |
+| `medalha.webp` | 384x512 | medalha oval com aro duplo, fio de contas e flor em relevo |
+| `crucifixo.webp` | 320x512 | cruz dourada com pontas em trevo, rosácea central e plaquinha (sem imagem religiosa figurativa) |
+
+Gerado por `tools/blender/render_pecas.py` (uma peça por execução) e convertido por `postprocess.py`. Total: cerca de 65 KB. Se o app não conseguir carregar as imagens, ele desenha o terço só com gradientes.
+
 ## Créditos e licença
 
 - **Todos os assets foram modelados e renderizados do zero no Blender**, por script (`tools/blender/render.py`), sem texturas, modelos, HDRIs ou imagens de terceiros. Materiais, formas (contas lapidadas, medalha, crucifixo) e luzes são procedurais.
