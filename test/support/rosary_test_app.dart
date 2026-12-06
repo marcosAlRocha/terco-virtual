@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:terco_virtual/application/rosary_controller.dart';
 import 'package:terco_virtual/application/settings_controller.dart';
 import 'package:terco_virtual/data/logging/console_logger.dart';
+import 'package:terco_virtual/domain/about/app_info.dart';
 import 'package:terco_virtual/domain/logging/logger.dart';
 import 'package:terco_virtual/domain/rosary/clock.dart';
 import 'package:terco_virtual/domain/rosary/mystery_of_the_day.dart';
@@ -12,6 +13,18 @@ import 'package:terco_virtual/domain/speech/voice_selector.dart';
 import 'package:terco_virtual/presentation/app.dart';
 
 import 'fake_speaker.dart';
+
+/// Dados do app fixos para os testes.
+class FakeAppInfoProvider implements AppInfoProvider {
+  const FakeAppInfoProvider([
+    this.info = const AppInfo(version: '1.2.3', buildNumber: '45'),
+  ]);
+
+  final AppInfo info;
+
+  @override
+  Future<AppInfo> load() async => info;
+}
 
 /// Relógio fixo para os testes.
 class FixedClock implements Clock {
@@ -98,6 +111,12 @@ Future<void> pumpApp(
   disableAnimations(tester);
   final resolved = settings ?? buildSettings(FakeSpeaker());
   addTearDown(resolved.dispose);
-  await tester.pumpWidget(TercoApp(controller: controller, settings: resolved));
+  await tester.pumpWidget(
+    TercoApp(
+      controller: controller,
+      settings: resolved,
+      appInfo: const FakeAppInfoProvider(),
+    ),
+  );
   await tester.pumpAndSettle();
 }
