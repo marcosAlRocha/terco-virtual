@@ -43,7 +43,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        home: SettingsScreen(controller: controller),
+        home: SettingsScreen(
+          controller: controller,
+          appInfo: const FakeAppInfoProvider(),
+        ),
       ),
     );
     await tester.pumpAndSettle();

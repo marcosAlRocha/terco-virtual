@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:terco_virtual/application/settings_controller.dart';
+import 'package:terco_virtual/domain/about/app_info.dart';
 import 'package:terco_virtual/domain/settings/app_settings.dart';
 import 'package:terco_virtual/domain/settings/playback_mode.dart';
 import 'package:terco_virtual/domain/settings/voice_choice.dart';
+import 'package:terco_virtual/presentation/settings/about_dialog.dart';
 import 'package:terco_virtual/presentation/settings/voice_labels.dart';
 import 'package:terco_virtual/presentation/theme/app_theme.dart';
 
 /// Voz, velocidade e modo de reprodução. Tudo é aplicado na hora e salvo.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.controller});
+  const SettingsScreen({
+    super.key,
+    required this.controller,
+    required this.appInfo,
+  });
 
   final SettingsController controller;
+  final AppInfoProvider appInfo;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -58,6 +65,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   },
                   icon: const Icon(Icons.restart_alt_rounded),
                   label: const Text('Restaurar padrões'),
+                ),
+                _Section(
+                  title: 'Aplicativo',
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.info_outline_rounded),
+                      title: const Text('Sobre'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => showAboutTercoDialog(
+                        context,
+                        provider: widget.appInfo,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             );

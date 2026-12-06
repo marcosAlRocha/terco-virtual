@@ -4,6 +4,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:terco_virtual/application/rosary_controller.dart';
 import 'package:terco_virtual/application/settings_controller.dart';
 import 'package:terco_virtual/bootstrap.dart';
+import 'package:terco_virtual/data/about/package_info_app_info_provider.dart';
 import 'package:terco_virtual/data/logging/console_logger.dart';
 import 'package:terco_virtual/data/settings/shared_preferences_settings_repository.dart';
 import 'package:terco_virtual/data/speech/flutter_tts_speaker.dart';
@@ -40,6 +41,7 @@ void main() {
       return TercoApp(
         controller: controller,
         settings: settings,
+        appInfo: PackageInfoAppInfoProvider(logger: logger),
         splashDuration: SplashGate.defaultDuration,
       );
     },
