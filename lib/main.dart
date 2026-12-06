@@ -11,6 +11,7 @@ import 'package:terco_virtual/domain/rosary/clock.dart';
 import 'package:terco_virtual/domain/rosary/mystery_of_the_day.dart';
 import 'package:terco_virtual/domain/speech/voice_selector.dart';
 import 'package:terco_virtual/presentation/app.dart';
+import 'package:terco_virtual/presentation/screens/splash_screen.dart';
 
 void main() {
   final logger = ConsoleLogger();
@@ -36,7 +37,11 @@ void main() {
         await settings.start();
         await controller.start();
       }());
-      return TercoApp(controller: controller, settings: settings);
+      return TercoApp(
+        controller: controller,
+        settings: settings,
+        splashDuration: SplashGate.defaultDuration,
+      );
     },
   );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:terco_virtual/application/rosary_controller.dart';
 import 'package:terco_virtual/application/settings_controller.dart';
 import 'package:terco_virtual/presentation/screens/home_screen.dart';
+import 'package:terco_virtual/presentation/screens/splash_screen.dart';
 import 'package:terco_virtual/presentation/settings/settings_screen.dart';
 import 'package:terco_virtual/presentation/theme/app_theme.dart';
 
@@ -12,10 +13,19 @@ abstract final class AppRoutes {
 }
 
 class TercoApp extends StatelessWidget {
-  const TercoApp({super.key, required this.controller, required this.settings});
+  const TercoApp({
+    super.key,
+    required this.controller,
+    required this.settings,
+    this.splashDuration = Duration.zero,
+  });
 
   final RosaryController controller;
   final SettingsController settings;
+
+  /// Tempo mínimo do splash dentro do app (zero pula). O `main` usa
+  /// [SplashGate.defaultDuration].
+  final Duration splashDuration;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +35,10 @@ class TercoApp extends StatelessWidget {
       theme: AppTheme.light(),
       initialRoute: AppRoutes.home,
       routes: {
-        AppRoutes.home: (_) => HomeScreen(controller: controller),
+        AppRoutes.home: (_) => SplashGate(
+          duration: splashDuration,
+          child: HomeScreen(controller: controller),
+        ),
         AppRoutes.settings: (_) => SettingsScreen(controller: settings),
       },
     );
