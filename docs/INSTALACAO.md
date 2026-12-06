@@ -26,9 +26,10 @@ Cada versão traz um arquivo `.sha256`. No Windows (PowerShell): `Get-FileHash t
 
 ## Para o mantenedor: publicar uma versão
 
-1. Ajuste `version:` no `pubspec.yaml` (por exemplo `1.1.0+2`; o número depois do `+` sobe a cada versão) e integre na `main`.
-2. Gere o APK com a chave de upload (`android/key.properties` presente): `flutter build apk --release`. O arquivo sai como `build/app/outputs/flutter-apk/terco-virtual-<versão>.apk`.
-3. Gere o hash: `Get-FileHash <apk> -Algorithm SHA256`, gravado em `terco-virtual-<versão>.apk.sha256` no formato `<hash>  <nome do arquivo>`.
-4. Crie a release: `gh release create v<versão> <apk> <apk>.sha256 --title "Terço Virtual <versão>" --notes "<o que mudou>"`.
+A publicação é automática (`.github/workflows/release.yml`).
 
-Nunca troque a chave de upload entre versões: o Android recusa atualizar um app assinado com outra chave.
+1. Ajuste `version:` no `pubspec.yaml` (por exemplo `1.1.0+2`; o número depois do `+` sobe a cada versão) e integre na `main`.
+2. Crie e envie a tag igual à versão: `git tag v1.1.0 && git push origin v1.1.0`.
+3. O Actions analisa, testa, compila o APK assinado com a chave de upload, gera o `.sha256` e cria a release. Se a tag não bater com o `pubspec.yaml`, ou se os segredos faltarem, o fluxo falha sem publicar.
+
+Segredos do repositório (Settings > Secrets and variables > Actions): `UPLOAD_KEYSTORE_BASE64` (o `.jks` em base64) e `UPLOAD_KEYSTORE_PASSWORD`. Nunca troque a chave de upload entre versões: o Android recusa atualizar um app assinado com outra chave.
