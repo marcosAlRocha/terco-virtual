@@ -1,4 +1,5 @@
 import 'package:terco_virtual/domain/speech/speaker_state.dart';
+import 'package:terco_virtual/domain/speech/speech_range.dart';
 import 'package:terco_virtual/domain/speech/voice.dart';
 
 /// Contrato de síntese de voz.
@@ -18,6 +19,11 @@ abstract interface class Speaker {
   /// interrompida ([stop] ou uma nova fala): é o que permite avançar sozinho
   /// para o próximo passo sem confundir fim com cancelamento.
   Stream<void> get completions;
+
+  /// Emite o trecho do texto que está sendo lido, palavra a palavra, enquanto
+  /// a fala acontece. Nem todo motor informa o progresso: sem ele, o fluxo
+  /// simplesmente não emite e a fala segue normalmente.
+  Stream<SpeechRange> get progress;
 
   /// Prepara o motor de voz. Pode ser chamado de novo para tentar recuperar
   /// um motor que ficou [SpeakerState.unavailable].

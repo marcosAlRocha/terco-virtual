@@ -4,6 +4,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:terco_virtual/data/speech/flutter_tts_speaker.dart';
 import 'package:terco_virtual/domain/logging/logger.dart';
 import 'package:terco_virtual/domain/speech/speaker_state.dart';
+import 'package:terco_virtual/domain/speech/speech_range.dart';
 import 'package:terco_virtual/domain/speech/voice.dart';
 
 class _RecordingLogger implements Logger {
@@ -85,6 +86,48 @@ void main() {
     final args = call.arguments;
     return args is Map ? args['text'] as String : args as String;
   }
+
+  group('progresso', () {
+    test('repassa o trecho lido informado pelo motor', () async {
+      await speaker.initialize();
+      final ranges = <SpeechRange>[];
+      final sub = speaker.progress.listen(ranges.add);
+
+      await nativeEvent('speak.onProgress', {
+        'text': 'Ave Maria',
+        'start': '4',
+        'end': '9',
+        'word': 'Maria',
+      });
+      await Future<void>.delayed(Duration.zero);
+      await sub.cancel();
+
+      expect(ranges, [const SpeechRange(4, 9)]);
+    });
+
+    test('ignora posições inválidas', () async {
+      await speaker.initialize();
+      final ranges = <SpeechRange>[];
+      final sub = speaker.progress.listen(ranges.add);
+
+      await nativeEvent('speak.onProgress', {
+        'text': 'x',
+        'start': '-1',
+        'end': '3',
+        'word': '',
+      });
+      await nativeEvent('speak.onProgress', {
+        'text': 'x',
+        'start': '5',
+        'end': '5',
+        'word': '',
+      });
+      await Future<void>.delayed(Duration.zero);
+      await sub.cancel();
+
+      expect(ranges, isEmpty);
+    });
+  });
 
   group('initialize', () {
     test('com vozes disponíveis fica idle', () async {
