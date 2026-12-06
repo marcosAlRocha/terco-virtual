@@ -112,7 +112,9 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 
 **O que já existe**
 - `flutter build apk --release` gera `build/app/outputs/flutter-apk/app-release.apk` (versão `1.0.0+1`, cerca de 47,6 MB com todas as arquiteturas; um APK só de arm64 ficaria bem menor, com `--split-per-abi`). `flutter install -d <aparelho> --release` instala.
-- O release está **assinado com a chave de depuração** do Flutter (`signingConfig = debug`). Serve para instalar no aparelho do Marcos, mas **não serve para a Play Store**: ao trocar para a chave própria, será preciso desinstalar e reinstalar o app.
+- **Assinatura (06/12/2026):** o release usa a **chave de upload própria** quando existe `android/key.properties` (ignorado pelo git; aponta para `%USERPROFILE%/.terco-virtual-keys/upload-keystore.jks`, PKCS12, alias `upload`, validade de 10000 dias). Sem o arquivo (clone novo, CI de PR), o build cai na chave de depuração e avisa no log. `flutter build appbundle --release` gera `build/app/outputs/bundle/release/app-release.aab` (formato exigido pela Play Store, ~47 MB).
+- **Backup obrigatório:** guardar o `.jks` e as senhas (`key.properties`) em gerenciador de senhas e em cópia offline. Na Play, ativar o Play App Signing: o Google guarda a chave de assinatura final e a nossa vira só chave de upload, que pode ser redefinida se for perdida.
+- **Troca de chave:** o aparelho do Marcos tem o APK assinado com a chave de depuração. Para instalar o release novo é preciso desinstalar e reinstalar o app.
 - O release não declara a permissão `INTERNET` (só o debug declara): o app não usa rede por conta própria; o app ignora as vozes de rede do motor de TTS.
 
 **Medições em release** (Redmi, modelo 2312DRA50G, Android 16, tela de até 120 Hz, brilho do terço animando o tempo todo)
@@ -122,7 +124,7 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 
 **Ficou para depois (o que falta da tarefa 7)**
 - Pipeline de CI no GitHub Actions: analisar, testar e gerar o APK/AAB a cada push e PR, com cache de dependências; falha em qualquer etapa bloqueia o merge.
-- Keystore próprio, guardado **só no GitHub Secrets**, nunca no repositório. Uma chave perdida impede atualizar o app depois de publicado.
+- Levar o keystore para o GitHub Secrets (base64) quando houver CI; nunca no repositório.
 - Versionamento semântico e número de build automático.
 - Documentar a publicação na Play Console (a conta de desenvolvedor Google tem custo e passos que dependem do Marcos).
 
