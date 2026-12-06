@@ -79,12 +79,24 @@ class _Content extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final landscape = constraints.maxWidth > constraints.maxHeight * 1.1;
+        final tabletPortrait =
+            !landscape && MediaQuery.sizeOf(context).shortestSide >= 600;
         final rosary = _RosarySection(controller: controller);
-        final prayer = _PrayerSection(controller: controller);
-        final controls = RosaryControls(controller: controller);
+        final prayer = _ReadableWidth(
+          child: _PrayerSection(controller: controller),
+        );
+        final controls = _ReadableWidth(
+          child: RosaryControls(controller: controller, compact: landscape),
+        );
+        // Pouca altura: celular pequeno ou fonte grande. A oração precisa de
+        // mais espaço que o desenho do terço.
+        final short = constraints.maxHeight < 700;
 
+        // O SafeArea já desce o conteúdo abaixo da barra de título. Com altura
+        // sobrando há um respiro maior; com pouca altura o cabeçalho fica
+        // colado na barra.
         final header = Padding(
-          padding: const EdgeInsets.only(top: 56),
+          padding: EdgeInsets.only(top: landscape || short ? 4 : 56),
           child: Column(
             children: [
               if (controller.voiceUnavailable) const _VoiceUnavailableBanner(),
@@ -94,13 +106,21 @@ class _Content extends StatelessWidget {
         );
 
         if (landscape) {
+          // O chip de mistérios fica na coluna do terço, deixando a coluna da
+          // direita só para a oração e os controles.
           return Row(
             children: [
-              Expanded(child: rosary),
               Expanded(
                 child: Column(
                   children: [
                     header,
+                    Expanded(child: rosary),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
                     Expanded(child: prayer),
                     controls,
                   ],
@@ -112,12 +132,35 @@ class _Content extends StatelessWidget {
         return Column(
           children: [
             header,
-            Expanded(flex: 11, child: rosary),
-            Expanded(flex: 9, child: prayer),
+            Expanded(
+              flex: tabletPortrait ? 13 : (short ? 4 : 11),
+              child: rosary,
+            ),
+            Expanded(flex: tabletPortrait ? 7 : (short ? 5 : 9), child: prayer),
             controls,
           ],
         );
       },
+    );
+  }
+}
+
+/// Limita a largura do conteúdo de leitura. Em tablet em retrato o cartão e os
+/// controles ficariam esticados pela tela toda, com os botões nas bordas.
+class _ReadableWidth extends StatelessWidget {
+  const _ReadableWidth({required this.child});
+
+  static const maxWidth = 560.0;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: maxWidth),
+        child: child,
+      ),
     );
   }
 }

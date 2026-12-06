@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terco_virtual/domain/rosary/mystery_set.dart';
+import 'package:terco_virtual/domain/rosary/rosary_step.dart';
 import 'package:terco_virtual/presentation/rosary/rosary_view.dart';
 
 import '../support/fake_speaker.dart';
@@ -220,5 +221,77 @@ void main() {
 
     expect(find.byType(SingleChildScrollView), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('layout com pouca altura e em tablet', () {
+    /// Vai até a Salve Rainha, a oração mais longa depois do Creio.
+    Future<void> openOnSalveRainha(WidgetTester tester, Size size) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      await controller.start();
+      while (controller.current.kind != StepKind.salveRainha) {
+        controller.next();
+      }
+      expect(controller.current.kind, StepKind.salveRainha);
+      await pumpApp(tester, controller);
+    }
+
+    for (final (name, size, scale) in [
+      ('paisagem em celular', const Size(640, 360), 1.0),
+      ('paisagem em celular pequeno, fonte 1,5x', const Size(568, 320), 1.5),
+      ('retrato em celular pequeno, fonte 1,5x', const Size(320, 568), 1.5),
+    ]) {
+      testWidgets('oração longa nunca fica cortada: $name', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await openOnSalveRainha(tester, size);
+
+        expect(tester.takeException(), isNull);
+        // Não basta rolar: o cartão precisa mostrar uma parte útil da oração.
+        final card = tester.getRect(find.byType(SingleChildScrollView));
+        expect(card.height, greaterThanOrEqualTo(120));
+        // O fim da oração é alcançável rolando o cartão.
+        await tester.scrollUntilVisible(
+          find.textContaining('promessas de Cristo'),
+          80,
+          scrollable: find.descendant(
+            of: find.byType(SingleChildScrollView),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        // E os controles seguem visíveis na tela.
+        final avancar = tester.getRect(find.byTooltip('Avançar'));
+        expect(avancar.bottom, lessThanOrEqualTo(size.height));
+      });
+    }
+
+    testWidgets('em paisagem o cabeçalho fica colado na barra, sem tapar o '
+        'botão de configurações', (tester) async {
+      await openOnSalveRainha(tester, const Size(640, 360));
+
+      final chip = tester.getRect(find.byType(ActionChip));
+      final settings = tester.getRect(find.byTooltip('Configurações'));
+      // Barra de título (56) + respiro (4); antes eram mais 56 de padding.
+      expect(chip.top, lessThanOrEqualTo(64));
+      // O chip fica na coluna do terço (metade esquerda).
+      expect(chip.right, lessThanOrEqualTo(640 / 2));
+      expect(chip.overlaps(settings), isFalse);
+    });
+
+    testWidgets('em tablet em retrato, cartão e controles têm largura '
+        'limitada', (tester) async {
+      await openOnSalveRainha(tester, const Size(800, 1280));
+
+      expect(tester.takeException(), isNull);
+      final card = tester.getRect(find.byType(SingleChildScrollView));
+      final controls = tester.getRect(find.byTooltip('Reiniciar o terço'));
+      final next = tester.getRect(find.byTooltip('Avançar'));
+      expect(card.width, lessThanOrEqualTo(560));
+      expect(next.right - controls.left, lessThanOrEqualTo(560));
+    });
   });
 }
