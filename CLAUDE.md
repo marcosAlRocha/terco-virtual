@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-`docs/DECISOES.md` é a fonte de verdade do contexto do projeto. Assets: `Oracao-do-terco-1-2048.webp` (texto de apoio das orações) e `images.jpg` (referência visual). Repositório remoto: https://github.com/marcosAlRocha/terco-virtual. Concluídas: T1 (base), T2 (domínio), T3 (voz), T4 (tela inicial), T5 (configurações) e T6 (fundo/identidade). A T7 (builds) está **aberta de propósito**: o entregável por ora é o APK de release instalado no aparelho do Marcos; CI, keystore próprio e Play Store ficam para depois.
+`docs/DECISOES.md` é a fonte de verdade do contexto do projeto. Assets: `Oracao-do-terco-1-2048.webp` (texto de apoio das orações) e `images.jpg` (referência visual). Repositório remoto: https://github.com/marcosAlRocha/terco-virtual. Concluídas: T1 (base), T2 (domínio), T3 (voz), T4 (tela inicial), T5 (configurações) e T6 (fundo/identidade). A T7 (builds) está **aberta**: já existem assinatura com chave de upload própria, CI no GitHub Actions, release automática por tag `vX.Y.Z` (GitHub Releases) e proteção da `main`. Falta o Marcos registrar o pacote no Android Developer Console (conta de distribuição limitada) e testar com ~4 pessoas. Play Store fica para depois (exige 12 testadores).
 
 ## Comandos
 
@@ -12,7 +12,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `flutter analyze` (flutter_lints, deve ficar sem avisos)
 - `flutter test`; um único arquivo: `flutter test test/data/console_logger_test.dart`
 - `flutter build apk --debug`
-- `flutter build apk --release` (gera também `build/app/outputs/flutter-apk/terco-virtual-<versão>.apk`, cópia idêntica ao `app-release.apk`) e `flutter install -d <aparelho> --release` (APK de release, assinado com a chave de depuração; ver "Entrega e builds" em `docs/DECISOES.md`)
+- `flutter build apk --release` (assina com `android/key.properties` se existir, fora do git; sem ele usa a chave de depuração; gera também `build/app/outputs/flutter-apk/terco-virtual-<versão>.apk`, cópia idêntica ao `app-release.apk`) e `flutter install -d <aparelho> --release` (APK de release; ver "Entrega e builds" em `docs/DECISOES.md`)
+- Publicar versão: subir `version:` no `pubspec.yaml`, integrar por PR (a `main` exige o check `verificar`) e empurrar a tag `vX.Y.Z`; o Actions gera a release (ver `docs/INSTALACAO.md`). `flutter build appbundle --release` gera o `.aab`.
 - ID do app: `br.com.mrxatecnologia.tercovirtual`; pacote Dart: `terco_virtual`.
 
 `test/domain/domain_purity_test.dart` falha se algo em `lib/domain` importar Flutter ou pacotes externos.
