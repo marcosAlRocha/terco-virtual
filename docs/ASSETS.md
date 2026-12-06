@@ -22,8 +22,8 @@ Espelha `PearlPalette` em `lib/presentation/theme/app_theme.dart`.
 | `assets/images/fundo_tablet_discreto.webp` | 1600x2560 (5:8), 32 KB | tablet, composição B |
 | `assets/branding/icone_1024.png` | 1024x1024 | ícone (fonte) |
 | `android/app/src/main/res/mipmap-*/ic_launcher.png` | 48 a 192 px | ícone por densidade |
-| `android/app/src/main/res/drawable-xxhdpi/splash_logo.png` | 864x864 (= 288 dp), transparente | splash (`launch_background.xml`; Android 12+ em `values-v31`) |
-| `assets/images/splash_logo.png` | 864x864, transparente | cópia do anterior, usada pelo splash dentro do app (`SplashGate`, 5 s; toque pula). O splash nativo some no primeiro quadro; o do app continua de onde ele parou. Se trocar o logo, atualizar as duas cópias |
+| `android/app/src/main/res/drawable-xxhdpi/splash_logo.png` | 864x864 (= 288 dp), transparente | gerado pelo Blender; **não é mais usado no lado nativo** (o splash nativo é só marfim, `launch_background.xml` e `splash_blank.xml`) |
+| `assets/images/splash_logo.png` | 864x864, transparente | cópia do anterior, usada pelo splash dentro do app (`SplashGate`, 5 s; toque pula). O splash nativo (só marfim) some no primeiro quadro e o logo aparece com fade neste splash, uma única vez. Se trocar o logo, atualizar as duas cópias |
 
 Todos os fundos são retrato (celular e tablet em pé). Só `assets/images/` está registrado no `pubspec.yaml`; o app ainda não usa os fundos (tarefa 4) e a escolha entre A e B está pendente.
 
