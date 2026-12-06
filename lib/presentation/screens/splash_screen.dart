@@ -15,7 +15,7 @@ class SplashGate extends StatefulWidget {
   const SplashGate({super.key, required this.duration, required this.child});
 
   /// Tempo mínimo em que o splash fica na tela.
-  static const defaultDuration = Duration(milliseconds: 2500);
+  static const defaultDuration = Duration(seconds: 5);
 
   final Duration duration;
   final Widget child;
