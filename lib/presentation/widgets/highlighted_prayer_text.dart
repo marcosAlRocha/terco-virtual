@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:terco_virtual/domain/speech/speech_range.dart';
 import 'package:terco_virtual/presentation/theme/app_theme.dart';
 
@@ -24,6 +25,11 @@ class HighlightedPrayerText extends StatefulWidget {
 }
 
 class _HighlightedPrayerTextState extends State<HighlightedPrayerText> {
+  // Onde, na área visível, a linha lida deve ficar depois de rolar (0 = topo).
+  static const _scrollTarget = 0.3;
+  // Passando desta fração da altura visível, rola antes de a palavra sumir.
+  static const _scrollTrigger = 0.6;
+
   final _anchor = GlobalKey();
 
   @override
@@ -34,15 +40,33 @@ class _HighlightedPrayerTextState extends State<HighlightedPrayerText> {
     }
   }
 
+  /// Rola **antes** de a palavra sair de vista: quando a linha lida passa de
+  /// [_scrollTrigger] da altura visível (ou fica acima do topo), leva-a para
+  /// [_scrollTarget]. Assim o leitor sempre vê a palavra e as linhas seguintes.
   void _keepVisible() {
     final anchorContext = _anchor.currentContext;
     if (!mounted || anchorContext == null) return;
-    Scrollable.ensureVisible(
-      anchorContext,
-      alignment: 0.35,
-      duration: const Duration(milliseconds: 250),
+    final box = anchorContext.findRenderObject();
+    final scrollable = Scrollable.maybeOf(anchorContext);
+    if (box is! RenderBox || !box.attached || scrollable == null) return;
+    final viewport = RenderAbstractViewport.maybeOf(box);
+    if (viewport == null) return;
+
+    final position = scrollable.position;
+    final extent = position.viewportDimension;
+    // Posição da palavra em relação ao topo da área visível.
+    final y = viewport.getOffsetToReveal(box, 0).offset - position.pixels;
+    if (y >= 0 && y <= extent * _scrollTrigger) return;
+
+    final target = viewport
+        .getOffsetToReveal(box, _scrollTarget)
+        .offset
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    if ((target - position.pixels).abs() < 1) return;
+    position.animateTo(
+      target,
+      duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
     );
   }
 
