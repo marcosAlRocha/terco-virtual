@@ -8,6 +8,8 @@ abstract final class Pronunciation {
   static const Map<String, String> replacements = {
     // "nós perdoamos": o motor tende a abrir a vogal; o acento fecha o "a".
     'perdoamos': 'perdoâmos',
+    // "nós contemplamos": mesmo caso, o acento fecha o "a".
+    'contemplamos': 'contemplâmos',
   };
 
   static final List<(RegExp, String)> _rules = [

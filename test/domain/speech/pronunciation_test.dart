@@ -33,6 +33,15 @@ void main() {
       expect(Pronunciation.forSpeech(''), '');
     });
 
+    test('troca "contemplamos" por "contemplâmos"', () {
+      expect(
+        Pronunciation.forSpeech('Neste primeiro mistério, contemplamos: a'),
+        'Neste primeiro mistério, contemplâmos: a',
+      );
+      expect(Pronunciation.forSpeech('Contemplamos'), 'Contemplâmos');
+      expect(Pronunciation.forSpeech('contemplando'), 'contemplando');
+    });
+
     test('só o Pai-Nosso muda entre as orações', () {
       expect(
         Pronunciation.forSpeech(Prayers.paiNosso),
