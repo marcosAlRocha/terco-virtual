@@ -43,10 +43,11 @@ class SettingsController extends ChangeNotifier implements PlaybackPreferences {
 
   AppSettings get settings => _settings;
 
-  /// Vozes instaladas no aparelho, de todos os idiomas.
+  /// Vozes locais instaladas no aparelho, de todos os idiomas. As que exigem
+  /// internet são descartadas na leitura e nunca chegam à tela.
   List<Voice> get voices => _voices;
 
-  /// Vozes em português, com pt-BR primeiro e as locais antes das de rede.
+  /// Vozes em português, com pt-BR primeiro.
   List<Voice> get portugueseVoices {
     final list = _voices.where((v) => v.isPortuguese).toList();
     list.sort((a, b) {
@@ -54,10 +55,6 @@ class SettingsController extends ChangeNotifier implements PlaybackPreferences {
         b.isBrazilianPortuguese ? 0 : 1,
       );
       if (byLanguage != 0) return byLanguage;
-      final byNetwork = (a.requiresNetwork ? 1 : 0).compareTo(
-        b.requiresNetwork ? 1 : 0,
-      );
-      if (byNetwork != 0) return byNetwork;
       return a.name.compareTo(b.name);
     });
     return list;
@@ -156,9 +153,12 @@ class SettingsController extends ChangeNotifier implements PlaybackPreferences {
       _activeVoice = null;
       return;
     }
-    _voices = (await _speaker.availableVoices())
-        .where((voice) => voice.isInstalled)
-        .toList();
+    final all = await _speaker.availableVoices();
+    _voices = all.where((voice) => voice.isUsableOffline).toList();
+    final online = all.where((v) => v.isInstalled && v.requiresNetwork);
+    if (online.isNotEmpty) {
+      _logger.info('Vozes que exigem internet ignoradas: ${online.length}');
+    }
     _automaticVoice = _voiceSelector.select(_voices);
     await _applyVoice();
     await _speaker.setRate(_settings.rate);
@@ -177,7 +177,7 @@ class SettingsController extends ChangeNotifier implements PlaybackPreferences {
         final found = _voices.where((v) => v == wanted).firstOrNull;
         if (found == null) {
           _logger.warn(
-            'A voz salva $wanted não está mais disponível; usando a automática',
+            'A voz salva $wanted não está mais disponível (ou exige internet); usando a automática',
           );
         }
         voice = found ?? _automaticVoice;

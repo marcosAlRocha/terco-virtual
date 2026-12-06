@@ -13,7 +13,7 @@ class VoiceOption {
   /// Ex.: "Português (Brasil) · Voz 2".
   final String title;
 
-  /// Nome técnico da voz e se ela funciona offline.
+  /// Nome técnico da voz (todas as listadas funcionam offline).
   final String subtitle;
 }
 
@@ -41,13 +41,10 @@ List<VoiceOption> describeVoices(List<Voice> voices) {
           (value) => value + 1,
           ifAbsent: () => 1,
         );
-        final access = voice.requiresNetwork
-            ? 'Precisa de internet'
-            : 'Funciona offline';
         return VoiceOption(
           voice: voice,
           title: '$language · Voz $number',
-          subtitle: '$access · ${voice.name}',
+          subtitle: 'Funciona offline · ${voice.name}',
         );
       }(),
   ];

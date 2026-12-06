@@ -66,33 +66,44 @@ void main() {
       expect(controller.voiceUnavailable, isFalse);
     });
 
-    test('só lista vozes instaladas', () async {
+    test('só lista vozes locais instaladas (sem as de rede)', () async {
       final controller = build();
       addTearDown(controller.dispose);
 
       await controller.start();
 
       expect(controller.voices, isNot(contains(notInstalled)));
-      expect(controller.voices, hasLength(4));
+      expect(controller.voices, isNot(contains(ptBrNet)));
+      expect(controller.voices, hasLength(3));
     });
 
-    test(
-      'portugueseVoices põe pt-BR primeiro e as locais antes das de rede',
-      () async {
-        final controller = build();
-        addTearDown(controller.dispose);
-        await controller.start();
+    test('portugueseVoices põe pt-BR primeiro e omite as de rede', () async {
+      final controller = build();
+      addTearDown(controller.dispose);
+      await controller.start();
 
-        expect(controller.portugueseVoices, [ptBrLocal, ptBrNet, ptPt]);
-      },
-    );
+      expect(controller.portugueseVoices, [ptBrLocal, ptPt]);
+    });
+
+    test('voz de rede salva cai na automática local', () async {
+      repository.stored = const AppSettings(
+        voiceChoice: SpecificVoice(ptBrNet),
+      );
+      final controller = build();
+      addTearDown(controller.dispose);
+
+      await controller.start();
+
+      expect(speaker.voice, ptBrLocal);
+      expect(controller.activeVoice, ptBrLocal);
+    });
 
     test('orderedVoices põe o português antes dos outros idiomas', () async {
       final controller = build();
       addTearDown(controller.dispose);
       await controller.start();
 
-      expect(controller.orderedVoices, [ptBrLocal, ptBrNet, ptPt, english]);
+      expect(controller.orderedVoices, [ptBrLocal, ptPt, english]);
     });
 
     test('usa a voz salva quando ela existe', () async {
