@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `flutter analyze` (flutter_lints, deve ficar sem avisos)
 - `flutter test`; um único arquivo: `flutter test test/data/console_logger_test.dart`
 - `flutter build apk --debug`
-- `flutter build apk --release` e `flutter install -d <aparelho> --release` (APK de release, assinado com a chave de depuração; ver "Entrega e builds" em `docs/DECISOES.md`)
+- `flutter build apk --release` (gera também `build/app/outputs/flutter-apk/terco-virtual-<versão>.apk`, cópia idêntica ao `app-release.apk`) e `flutter install -d <aparelho> --release` (APK de release, assinado com a chave de depuração; ver "Entrega e builds" em `docs/DECISOES.md`)
 - ID do app: `br.com.mrxatecnologia.tercovirtual`; pacote Dart: `terco_virtual`.
 
 `test/domain/domain_purity_test.dart` falha se algo em `lib/domain` importar Flutter ou pacotes externos.

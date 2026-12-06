@@ -47,3 +47,21 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Depois do release, deixa ao lado do `app-release.apk` (que o `flutter build`
+// espera) uma cópia com nome rastreável: `terco-virtual-<versão>.apk`.
+afterEvaluate {
+    tasks.named("assembleRelease") {
+        doLast {
+            val versionName = android.defaultConfig.versionName ?: "dev"
+            val source = layout.buildDirectory
+                .file("outputs/apk/release/app-release.apk").get().asFile
+            val target = rootProject.layout.buildDirectory
+                .file("app/outputs/flutter-apk/terco-virtual-$versionName.apk").get().asFile
+            if (source.exists()) {
+                source.copyTo(target, overwrite = true)
+                logger.lifecycle("APK nomeado: ${target.name}")
+            }
+        }
+    }
+}
