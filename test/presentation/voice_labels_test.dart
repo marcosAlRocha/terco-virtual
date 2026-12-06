@@ -19,7 +19,7 @@ void main() {
 
   group('describeVoices', () {
     const a = Voice(name: 'pt-br-local-1', locale: 'pt-BR');
-    const b = Voice(name: 'pt-br-net', locale: 'pt-BR', requiresNetwork: true);
+    const b = Voice(name: 'pt-br-local-2', locale: 'pt-BR');
     const c = Voice(name: 'pt-pt-local', locale: 'pt-PT');
 
     test('numera as vozes de cada idioma separadamente', () {
@@ -32,11 +32,11 @@ void main() {
       ]);
     });
 
-    test('o subtítulo diz se funciona offline e mostra o nome técnico', () {
+    test('o subtítulo diz que funciona offline e mostra o nome técnico', () {
       final options = describeVoices([a, b]);
 
       expect(options[0].subtitle, 'Funciona offline · pt-br-local-1');
-      expect(options[1].subtitle, 'Precisa de internet · pt-br-net');
+      expect(options[1].subtitle, 'Funciona offline · pt-br-local-2');
       expect(options[0].voice, a);
     });
 

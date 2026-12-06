@@ -143,15 +143,11 @@ void main() {
       expect(logger.warns.single, contains('local em português'));
     });
 
-    test('sem voz local, usa pt-BR que exige internet e registra', () {
+    test('nunca escolhe voz que exige internet, mesmo sem outra opção', () {
       final chosen = selector.select([english, networkPtPt, networkPtBr]);
 
-      expect(chosen, networkPtBr);
-      expect(logger.warns.single, contains('exige internet'));
-    });
-
-    test('sem pt-BR, usa português que exige internet', () {
-      expect(selector.select([english, networkPtPt]), networkPtPt);
+      expect(chosen, isNull);
+      expect(logger.warns.single, contains('padrão do aparelho'));
     });
 
     test('nunca escolhe voz não instalada', () {

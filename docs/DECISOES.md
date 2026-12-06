@@ -28,7 +28,7 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 - Síntese de voz nativa do aparelho, via plugin Flutter (ex.: `flutter_tts`), funcionando offline.
 - A interface `Speaker` (speak, stop, estado, vozes disponíveis, rate) fica em `domain`; a implementação do plugin fica isolada em `data`. Isso permite testar a lógica com um `FakeSpeaker`.
 - **Sem fila:** uma nova fala interrompe a anterior.
-- A escolha de voz é uma classe pura, `VoiceSelector`. Como o app funciona offline, vozes **locais têm prioridade sobre as que exigem internet**. Ordem: pt-BR local, qualquer pt local, pt-BR que exige internet, qualquer pt que exige internet, voz padrão do aparelho. Vozes não instaladas nunca são escolhidas, e cada fallback é registrado no log. Essa política foi definida depois que um teste no aparelho (Google TTS) escolheu uma voz de rede; ela continua aberta a ajuste.
+- A escolha de voz é uma classe pura, `VoiceSelector`. Como o app funciona offline, **só vozes locais são usadas** (task #26): as que exigem internet nunca são escolhidas nem listadas (uma voz de rede também fazia o destaque do trecho lido sair de sincronia). Ordem: pt-BR local, qualquer pt local, voz padrão do aparelho. Vozes não instaladas nunca são escolhidas, e cada fallback é registrado no log.
 - Detalhes do plugin `flutter_tts` no Android: nunca ativar `awaitSpeakCompletion` (com ele o plugin descarta a fala nova enquanto outra está em andamento); o `<queries>` do serviço de TTS é obrigatório no manifest (Android 11+); o motor leva cerca de 1,2 s para iniciar a primeira fala; ao interromper, o estado passa por um `idle` rápido antes do novo `speaking` (a T4 deve evitar que o indicador pisque).
 - Falha da voz (sem motor TTS, voz removida) nunca derruba o app: o estado do `Speaker` vira indisponível e o erro é registrado. O aviso ao usuário fica na tela inicial (T4).
 - A tela de configurações (T5) permite escolher a voz e a velocidade.
@@ -38,7 +38,7 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 ## Configurações (tarefa 5)
 
 - Tela com voz, velocidade da fala, modo de reprodução (manual ou automática) e pausa entre orações. Tudo é **aplicado na hora** ao `Speaker` e **salvo no aparelho** (`SettingsRepository`, com `shared_preferences` em `data`).
-- **Escolha de voz** (`VoiceChoice`): *Automática* (padrão: a melhor voz em português pela política local-first), *Padrão do aparelho* ou uma voz específica. Uma voz salva que sumiu do aparelho cai na automática, sem apagar a escolha do usuário. A lista mostra só vozes em português (pt-BR com estrela, locais antes das de rede), com opção de ver todos os idiomas. Rótulos legíveis ("Português (Brasil) · Voz 1"), com o nome técnico e "Funciona offline" ou "Precisa de internet" no subtítulo.
+- **Escolha de voz** (`VoiceChoice`): *Automática* (padrão: a melhor voz em português pela política local-first), *Padrão do aparelho* ou uma voz específica. Uma voz salva que sumiu do aparelho cai na automática, sem apagar a escolha do usuário. A lista mostra só vozes locais em português (pt-BR com estrela), com opção de ver todos os idiomas. Rótulos legíveis ("Português (Brasil) · Voz 1"), com "Funciona offline" e o nome técnico no subtítulo. Uma voz de rede salva em versão anterior cai na automática local.
 - **Velocidade:** de 0,25 a 0,85, padrão 0,5. **Pausa entre orações:** de 0 a 3 s, padrão 1,2 s. Valores inválidos ou ausentes caem em padrões seguros e são registrados no log.
 - **Amostra falada** ao escolher uma voz e ao soltar o controle de velocidade, mais o botão "Ouvir amostra".
 - **Reprodução automática:** ao terminar a fala de um passo, o app espera a pausa e avança, até o fim do terço (no último passo, a leitura para). Só vale com a leitura ligada. Sem voz, o modo automático fica desabilitado.
@@ -113,7 +113,7 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 **O que já existe**
 - `flutter build apk --release` gera `build/app/outputs/flutter-apk/app-release.apk` (versão `1.0.0+1`, cerca de 47,6 MB com todas as arquiteturas; um APK só de arm64 ficaria bem menor, com `--split-per-abi`). `flutter install -d <aparelho> --release` instala.
 - O release está **assinado com a chave de depuração** do Flutter (`signingConfig = debug`). Serve para instalar no aparelho do Marcos, mas **não serve para a Play Store**: ao trocar para a chave própria, será preciso desinstalar e reinstalar o app.
-- O release não declara a permissão `INTERNET` (só o debug declara): o app não usa rede por conta própria; as vozes de rede são do motor de TTS.
+- O release não declara a permissão `INTERNET` (só o debug declara): o app não usa rede por conta própria; o app ignora as vozes de rede do motor de TTS.
 
 **Medições em release** (Redmi, modelo 2312DRA50G, Android 16, tela de até 120 Hz, brilho do terço animando o tempo todo)
 - Abertura a frio: 0,7 a 1,1 s até a tela aparecer (cerca de 15 s em modo debug).

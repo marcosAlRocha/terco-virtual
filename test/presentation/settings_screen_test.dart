@@ -66,7 +66,8 @@ void main() {
     expect(find.text('Padrão do aparelho'), findsOneWidget);
     expect(find.text('Português (Brasil) · Voz 1'), findsOneWidget);
     expect(find.text('Funciona offline · pt-br-local'), findsOneWidget);
-    expect(find.text('Precisa de internet · pt-br-net'), findsOneWidget);
+    expect(find.textContaining('pt-br-net'), findsNothing);
+    expect(find.textContaining('Precisa de internet'), findsNothing);
     expect(find.text('Português (Portugal) · Voz 1'), findsOneWidget);
     expect(find.textContaining('en-US'), findsNothing);
   });
@@ -74,8 +75,8 @@ void main() {
   testWidgets('destaca as vozes pt-BR com uma estrela', (tester) async {
     await open(tester);
 
-    // Duas vozes pt-BR (local e de rede) têm estrela; a de Portugal não.
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(2));
+    // Só a voz pt-BR local tem estrela (a de rede some; a de Portugal não tem).
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
   });
 
   testWidgets('a opção automática começa selecionada', (tester) async {
