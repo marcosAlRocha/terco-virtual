@@ -4,6 +4,8 @@ App móvel simples, offline, para ajudar a rezar o terço. Escopo atual: somente
 
 As decisões do projeto estão em [`docs/DECISOES.md`](docs/DECISOES.md).
 
+Para instalar o app no celular, veja [`docs/INSTALACAO.md`](docs/INSTALACAO.md) e a [última versão](https://github.com/marcosAlRocha/terco-virtual/releases/latest).
+
 ## Como rodar
 
 Requisitos: Flutter estável e Android SDK (`flutter doctor`).
