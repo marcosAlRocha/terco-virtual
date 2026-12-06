@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `flutter analyze` (flutter_lints, deve ficar sem avisos)
 - `flutter test`; um único arquivo: `flutter test test/data/console_logger_test.dart`
 - `flutter build apk --debug`
-- `flutter build apk --release` (assina com `android/key.properties` se existir, fora do git; sem ele usa a chave de depuração; gera também `build/app/outputs/flutter-apk/terco-virtual-<versão>.apk`, cópia idêntica ao `app-release.apk`) e `flutter install -d <aparelho> --release` (APK de release, assinado com a chave de depuração; ver "Entrega e builds" em `docs/DECISOES.md`)
+- `flutter build apk --release` (assina com `android/key.properties` se existir, fora do git; sem ele usa a chave de depuração; gera também `build/app/outputs/flutter-apk/terco-virtual-<versão>.apk`, cópia idêntica ao `app-release.apk`) e `flutter install -d <aparelho> --release` (APK de release; ver "Entrega e builds" em `docs/DECISOES.md`)
 - Publicar versão: subir `version:` no `pubspec.yaml`, integrar por PR (a `main` exige o check `verificar`) e empurrar a tag `vX.Y.Z`; o Actions gera a release (ver `docs/INSTALACAO.md`). `flutter build appbundle --release` gera o `.aab`.
 - ID do app: `br.com.mrxatecnologia.tercovirtual`; pacote Dart: `terco_virtual`.
 
