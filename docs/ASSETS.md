@@ -20,8 +20,9 @@ Espelha `PearlPalette` em `lib/presentation/theme/app_theme.dart`.
 | `assets/images/fundo_celular_discreto.webp` | 1080x2400 (9:20), 24 KB | **B:** contas desfocadas nas bordas |
 | `assets/images/fundo_tablet_destaque.webp` | 1600x2560 (5:8), 106 KB | tablet, composição A |
 | `assets/images/fundo_tablet_discreto.webp` | 1600x2560 (5:8), 32 KB | tablet, composição B |
-| `assets/branding/icone_1024.png` | 1024x1024 | ícone (fonte) |
-| `android/app/src/main/res/mipmap-*/ic_launcher.png` | 48 a 192 px | ícone por densidade |
+| `assets/branding/icone_1024.png` | 1024x1024 | ícone (fonte): fundo amarelo em degradê e cruz branca |
+| `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` + `drawable/ic_launcher_{background,foreground,monochrome}.xml` | vetores 108 dp | ícone adaptativo (Android 8+), com versão monocromática para ícones temáticos |
+| `android/app/src/main/res/mipmap-*/ic_launcher.png` | 48 a 192 px | ícone legado (Android 7), gerado por `tools/icone/gerar_icone.py` (requer Pillow) |
 | `android/app/src/main/res/drawable-xxhdpi/splash_logo.png` | 864x864 (= 288 dp), transparente | gerado pelo Blender; **não é mais usado no lado nativo** (o splash nativo é só marfim, `launch_background.xml` e `splash_blank.xml`) |
 | `assets/images/splash_logo.png` | 864x864, transparente | cópia do anterior, usada pelo splash dentro do app (`SplashGate`, 5 s; toque pula). O splash nativo (só marfim) some no primeiro quadro e o logo aparece com fade neste splash, uma única vez. Se trocar o logo, atualizar as duas cópias |
 
@@ -66,4 +67,4 @@ Todas acima de 4,5:1 (o `postprocess.py` imprime esses números). Fora das faixa
 ## Notas de direção de arte
 
 - Variante A segue a referência: cristal facetado, contas douradas intercaladas, correntinha, medalha oval e crucifixo dourados, em curva em S, com o terço enquadrando a faixa central. O app desenhará o próprio terço animado por cima na tarefa 4.
-- O ícone usa fundo pérola mais escuro nas bordas para o cristal não sumir; o launcher usa ícone legado (sem camada adaptativa).
+- O ícone mudou (task do ícone): o antigo, com o terço em fundo pérola, ficava ilegível dentro da máscara redonda do launcher (círculo branco com retângulo cinza). O novo é adaptativo, com fundo amarelo e cruz branca, inspirado em ícones chapados como o do WhatsApp. Se mudar o desenho, atualizar os vetores e o `CROSS` do script juntos.
