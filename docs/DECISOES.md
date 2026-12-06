@@ -108,13 +108,14 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 
 ## Entrega e builds (tarefa 7)
 
-**Decisão (04/12/2026):** por ora o entregável é **o app instalado no aparelho do Marcos**, sem Play Store. A tarefa 7 (#7) fica **aberta** para voltarmos e fechar o fluxo completo de publicação mais adiante.
+**Decisão (04/12/2026, revista em 06/12/2026):** o entregável deixou de ser só o app no aparelho do Marcos. Agora o APK assinado é distribuído por **GitHub Releases** para cerca de 4 testadores, **sem Play Store**. Motivo: conta pessoal nova na Play exige teste fechado com 12 testadores por 14 dias antes da produção, e o Marcos tem 4. Reavaliar a Play Store se o grupo crescer. A tarefa 7 (#7) segue **aberta** até o registro do pacote e o primeiro teste com os testadores.
 
 **O que já existe**
 - `flutter build apk --release` gera `build/app/outputs/flutter-apk/app-release.apk` (versão `1.0.0+1`, cerca de 47,6 MB com todas as arquiteturas; um APK só de arm64 ficaria bem menor, com `--split-per-abi`). `flutter install -d <aparelho> --release` instala.
 - **Assinatura (06/12/2026):** o release usa a **chave de upload própria** quando existe `android/key.properties` (ignorado pelo git; aponta para `%USERPROFILE%/.terco-virtual-keys/upload-keystore.jks`, PKCS12, alias `upload`, validade de 10000 dias). Sem o arquivo (clone novo, CI de PR), o build cai na chave de depuração e avisa no log. `flutter build appbundle --release` gera `build/app/outputs/bundle/release/app-release.aab` (formato exigido pela Play Store, ~47 MB).
-- **Backup obrigatório:** guardar o `.jks` e as senhas (`key.properties`) em gerenciador de senhas e em cópia offline. Na Play, ativar o Play App Signing: o Google guarda a chave de assinatura final e a nossa vira só chave de upload, que pode ser redefinida se for perdida.
-- **Troca de chave:** o aparelho do Marcos tem o APK assinado com a chave de depuração. Para instalar o release novo é preciso desinstalar e reinstalar o app.
+- **Backup:** o `.jks` e o `key.properties` têm cópia feita pelo Marcos (gerenciador de senhas e offline). Os segredos do GitHub não servem de backup (não dá para lê-los de volta). Se algum dia for à Play Store, ativar o Play App Signing: o Google guarda a chave final e a nossa vira só chave de upload, redefinível.
+- **Troca de chave (feita em 06/12/2026):** o aparelho do Marcos estava com o APK assinado com a chave de depuração e foi reinstalado com o release atual.
+- **Impressão digital SHA-256 da chave de upload** (pública; é a que o registro do pacote pede): `55:FE:1D:F5:A1:60:AF:F5:43:DA:29:66:70:76:A3:18:15:2C:0E:39:06:23:D5:50:CF:BD:27:E2:9C:2A:0E:F0`.
 - O release não declara a permissão `INTERNET` (só o debug declara): o app não usa rede por conta própria; o app ignora as vozes de rede do motor de TTS.
 
 **Medições em release** (Redmi, modelo 2312DRA50G, Android 16, tela de até 120 Hz, brilho do terço animando o tempo todo)
@@ -122,14 +123,18 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 - Quadros: em média 6,5 a 8,3 ms (construção ~2 ms, desenho ~4 ms); cerca de 99% dos quadros ficam abaixo de 16,7 ms (60 fps). No limite de 120 Hz (8,3 ms), de 10% a 40% dos quadros passam, o que não afeta o uso. O carregamento inicial das imagens do terço gera um quadro lento (~490 ms) na abertura.
 - Medido em aparelho de linha média-alta; em um mais fraco o resultado pode ser pior.
 
-**CI (06/12/2026):** `.github/workflows/ci.yml` roda analyze, test e build do APK a cada push na `main` e em PR (Flutter 3.47.8 fixo, JDK 17, cache). `.github/workflows/release.yml` publica a GitHub Release ao empurrar a tag `vX.Y.Z` (confere tag x pubspec, usa os segredos `UPLOAD_KEYSTORE_BASE64` e `UPLOAD_KEYSTORE_PASSWORD`, recusa publicar sem eles). Processo em `docs/INSTALACAO.md`.
+**CI e releases (06/12/2026):** `.github/workflows/ci.yml` roda analyze, test e build do APK a cada push na `main` e em PR (Flutter 3.47.8 fixo, JDK 17, `setup-java` v5, cache). `.github/workflows/release.yml` publica a GitHub Release ao empurrar a tag `vX.Y.Z` (confere tag x pubspec, usa os segredos `UPLOAD_KEYSTORE_BASE64` e `UPLOAD_KEYSTORE_PASSWORD`, recusa publicar sem eles). Validado de ponta a ponta com a `v1.0.1`: hash conferido e certificado igual ao da chave de upload. Ao cadastrar segredos, não deixar quebra de linha no fim do valor (`gh secret set NOME --body "$valor"`). Processo em `docs/INSTALACAO.md`.
+
+**Proteção da `main`:** exige o check `verificar`; bloqueia force push e exclusão. Não exige revisão de PR (um só mantenedor) e não vale para administradores.
+
+**Distribuição fora da Play e verificação do Google:** desde 30/09/2026 o Android no Brasil só instala sem atrito apps cujo pacote foi registrado por desenvolvedor verificado; sem isso, só pelo "fluxo avançado" (opção em Opções do desenvolvedor, reinício e espera de 24 h) ou ADB. Para os testadores, usar uma **conta de distribuição limitada** no Android Developer Console (hobista, sem taxa, até 20 aparelhos, tipo de conta permanente; mais de 20 aparelhos exige conta completa e novo registro). Registrar o pacote `br.com.mrxatecnologia.tercovirtual` informando o SHA-256 acima e provando a posse, e fazer o handshake de cada aparelho (QR code ou link). Referência: https://developer.android.com/developer-verification/guides/limited-distribution
 
 **Ficou para depois (o que falta da tarefa 7)**
-- Proteção da `main` exigindo o job `verificar` do CI (configuração no GitHub, a critério do Marcos).
-- Versionamento semântico e número de build automático.
-- Documentar a publicação na Play Console (a conta de desenvolvedor Google tem custo e passos que dependem do Marcos).
+- Registro do pacote e dos aparelhos no Android Developer Console (depende do Marcos), e o primeiro teste de instalação com os testadores.
+- Versionamento: o número de build (`+N`) ainda é editado à mão no `pubspec.yaml`.
+- Play Store (ficha da loja, política de privacidade, `.aab` e teste fechado com 12 testadores): só se o grupo crescer. O `.aab` já é gerado com `flutter build appbundle --release`.
 
 ## Próximos passos
 
-- Fechar a tarefa 7 quando o Marcos quiser seguir para a publicação.
+- Fechar a tarefa 7 depois do registro do pacote e da instalação com os testadores.
 - Acabamento visual, deixado para depois de um entregável completo: uma visão aproximada que acompanhe a conta atual (a conta ativa grande no centro, com o terço completo como um mapa pequeno), para mostrar melhor o cristal e o ouro.
