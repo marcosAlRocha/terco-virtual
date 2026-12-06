@@ -62,7 +62,7 @@ class _SplashGateState extends State<SplashGate> {
   }
 }
 
-/// Marfim com o terço e o nome do app.
+/// Marfim com o nome do app, o terço e a frase "Em ordem de batalha".
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
@@ -84,6 +84,14 @@ class SplashScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Text(
+                  'Terço Virtual',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: PearlPalette.deepGold,
+                    letterSpacing: 1,
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Image.asset(
                   'assets/images/splash_logo.png',
                   width: 220,
@@ -93,10 +101,11 @@ class SplashScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Terço Virtual',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  'Em ordem de batalha',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: PearlPalette.deepGold,
-                    letterSpacing: 1,
+                    fontStyle: FontStyle.italic,
+                    letterSpacing: 0.5,
                   ),
                 ),
               ],
