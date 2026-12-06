@@ -122,9 +122,10 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 - Quadros: em média 6,5 a 8,3 ms (construção ~2 ms, desenho ~4 ms); cerca de 99% dos quadros ficam abaixo de 16,7 ms (60 fps). No limite de 120 Hz (8,3 ms), de 10% a 40% dos quadros passam, o que não afeta o uso. O carregamento inicial das imagens do terço gera um quadro lento (~490 ms) na abertura.
 - Medido em aparelho de linha média-alta; em um mais fraco o resultado pode ser pior.
 
+**CI (06/12/2026):** `.github/workflows/ci.yml` roda analyze, test e build do APK a cada push na `main` e em PR (Flutter 3.47.8 fixo, JDK 17, cache). `.github/workflows/release.yml` publica a GitHub Release ao empurrar a tag `vX.Y.Z` (confere tag x pubspec, usa os segredos `UPLOAD_KEYSTORE_BASE64` e `UPLOAD_KEYSTORE_PASSWORD`, recusa publicar sem eles). Processo em `docs/INSTALACAO.md`.
+
 **Ficou para depois (o que falta da tarefa 7)**
-- Pipeline de CI no GitHub Actions: analisar, testar e gerar o APK/AAB a cada push e PR, com cache de dependências; falha em qualquer etapa bloqueia o merge.
-- Levar o keystore para o GitHub Secrets (base64) quando houver CI; nunca no repositório.
+- Proteção da `main` exigindo o job `verificar` do CI (configuração no GitHub, a critério do Marcos).
 - Versionamento semântico e número de build automático.
 - Documentar a publicação na Play Console (a conta de desenvolvedor Google tem custo e passos que dependem do Marcos).
 

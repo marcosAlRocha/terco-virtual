@@ -1,0 +1,73 @@
+name: Release
+
+# Publica a GitHub Release ao empurrar uma tag vX.Y.Z. O APK sai assinado com a
+# chave de upload, lida dos segredos do repositório (nunca do código).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir tag x pubspec
+        run: |
+          versao="$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([^+ ]+).*/\1/')"
+          if [ "v${versao}" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} diferente da versão do pubspec (v${versao})." >&2
+            exit 1
+          fi
+          echo "VERSAO=${versao}" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.8"
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Restaurar chave de upload
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE_BASE64" ] || [ -z "$UPLOAD_KEYSTORE_PASSWORD" ]; then
+            echo "Segredos da chave de upload ausentes; não publico APK assinado com chave de depuração." >&2
+            exit 1
+          fi
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload-keystore.jks"
+            echo "storePassword=$UPLOAD_KEYSTORE_PASSWORD"
+            echo "keyPassword=$UPLOAD_KEYSTORE_PASSWORD"
+            echo "keyAlias=upload"
+          } > android/key.properties
+
+      - run: flutter build apk --release
+
+      - name: Gerar hash
+        working-directory: build/app/outputs/flutter-apk
+        run: sha256sum "terco-virtual-${VERSAO}.apk" > "terco-virtual-${VERSAO}.apk.sha256"
+
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: build/app/outputs/flutter-apk
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "terco-virtual-${VERSAO}.apk" "terco-virtual-${VERSAO}.apk.sha256" \
+            --title "Terço Virtual ${VERSAO}" --generate-notes
