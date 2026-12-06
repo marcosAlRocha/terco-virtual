@@ -4,15 +4,22 @@ import 'package:terco_virtual/application/rosary_controller.dart';
 /// Controles do terço: reiniciar, voltar, iniciar/pausar a leitura e avançar.
 /// Todos com área de toque grande.
 class RosaryControls extends StatelessWidget {
-  const RosaryControls({super.key, required this.controller});
+  const RosaryControls({
+    super.key,
+    required this.controller,
+    this.compact = false,
+  });
 
   final RosaryController controller;
+
+  /// Botões menores, para telas de pouca altura (paisagem em celular).
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final reading = controller.isReading;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, compact ? 4 : 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -20,11 +27,13 @@ class RosaryControls extends StatelessWidget {
             icon: Icons.restart_alt_rounded,
             tooltip: 'Reiniciar o terço',
             onPressed: controller.restart,
+            size: compact ? 44 : 56,
           ),
           _RoundButton(
             icon: Icons.arrow_back_rounded,
             tooltip: 'Voltar',
             onPressed: controller.canGoBack ? controller.previous : null,
+            size: compact ? 44 : 56,
           ),
           _RoundButton(
             icon: reading ? Icons.pause_rounded : Icons.play_arrow_rounded,
@@ -32,14 +41,14 @@ class RosaryControls extends StatelessWidget {
                 ? 'Pausar a leitura'
                 : 'Iniciar a leitura em voz alta',
             onPressed: controller.toggleReading,
-            size: 68,
+            size: compact ? 52 : 68,
             filled: true,
           ),
           _RoundButton(
             icon: Icons.arrow_forward_rounded,
             tooltip: 'Avançar',
             onPressed: controller.canGoNext ? controller.next : null,
-            size: 68,
+            size: compact ? 52 : 68,
             filled: true,
           ),
         ],

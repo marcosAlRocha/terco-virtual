@@ -225,6 +225,9 @@ void main() {
         await openOnSalveRainha(tester, size);
 
         expect(tester.takeException(), isNull);
+        // Não basta rolar: o cartão precisa mostrar uma parte útil da oração.
+        final card = tester.getRect(find.byType(SingleChildScrollView));
+        expect(card.height, greaterThanOrEqualTo(120));
         // O fim da oração é alcançável rolando o cartão.
         await tester.scrollUntilVisible(
           find.textContaining('promessas de Cristo'),
@@ -249,6 +252,8 @@ void main() {
       final settings = tester.getRect(find.byTooltip('Configurações'));
       // Barra de título (56) + respiro (4); antes eram mais 56 de padding.
       expect(chip.top, lessThanOrEqualTo(64));
+      // O chip fica na coluna do terço (metade esquerda).
+      expect(chip.right, lessThanOrEqualTo(640 / 2));
       expect(chip.overlaps(settings), isFalse);
     });
 
