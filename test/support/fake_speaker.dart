@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:terco_virtual/domain/speech/speaker.dart';
 import 'package:terco_virtual/domain/speech/speaker_state.dart';
 import 'package:terco_virtual/domain/speech/speech_rate.dart';
+import 'package:terco_virtual/domain/speech/speech_range.dart';
 import 'package:terco_virtual/domain/speech/voice.dart';
 
 /// [Speaker] em memória para testes (inclusive das telas das próximas tarefas).
@@ -41,6 +42,14 @@ class FakeSpeaker implements Speaker {
   @override
   Stream<void> get completions =>
       _events.stream.where((e) => identical(e, _completed));
+
+  @override
+  Stream<SpeechRange> get progress =>
+      _events.stream.where((e) => e is SpeechRange).cast<SpeechRange>();
+
+  /// Simula o motor avisando qual trecho está sendo lido.
+  void reportProgress(int start, int end) =>
+      _events.add(SpeechRange(start, end));
 
   @override
   Future<void> initialize() async {}

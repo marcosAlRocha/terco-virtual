@@ -4,6 +4,7 @@ import 'package:terco_virtual/domain/rosary/mystery_set.dart';
 import 'package:terco_virtual/presentation/app.dart';
 import 'package:terco_virtual/presentation/rosary/rosary_view.dart';
 import 'package:terco_virtual/presentation/theme/app_theme.dart';
+import 'package:terco_virtual/presentation/widgets/highlighted_prayer_text.dart';
 import 'package:terco_virtual/presentation/widgets/rosary_controls.dart';
 
 /// Tela inicial: fundo, terço desenhado, texto da oração e controles.
@@ -187,8 +188,9 @@ class _PrayerSection extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(step.title, style: theme.textTheme.titleLarge),
                 const SizedBox(height: 8),
-                Text(
-                  step.text,
+                HighlightedPrayerText(
+                  text: step.text,
+                  range: controller.spokenRange,
                   style: theme.textTheme.titleMedium?.copyWith(height: 1.5),
                 ),
               ],

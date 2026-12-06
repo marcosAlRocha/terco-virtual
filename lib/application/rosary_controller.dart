@@ -11,6 +11,7 @@ import 'package:terco_virtual/domain/settings/playback_preferences.dart';
 import 'package:terco_virtual/domain/speech/speaker.dart';
 import 'package:terco_virtual/domain/speech/pronunciation.dart';
 import 'package:terco_virtual/domain/speech/speaker_state.dart';
+import 'package:terco_virtual/domain/speech/speech_range.dart';
 
 /// Controla a reza do terço: progresso, conjunto de mistérios e leitura em voz
 /// alta. Não depende de widgets, então é testável com um `FakeSpeaker`.
@@ -63,6 +64,8 @@ class RosaryController extends ChangeNotifier {
   bool _awaitingStart = false;
   StreamSubscription<SpeakerState>? _subscription;
   StreamSubscription<void>? _completionSubscription;
+  StreamSubscription<SpeechRange>? _progressSubscription;
+  SpeechRange? _spokenRange;
 
   MysterySet get mysterySet => _mysterySet;
 
@@ -75,6 +78,10 @@ class RosaryController extends ChangeNotifier {
 
   /// O motor está falando (com atraso para não piscar).
   bool get isSpeaking => _speaking;
+
+  /// Trecho do texto do passo atual que a voz está lendo agora; nulo quando não
+  /// há fala em andamento ou o motor não informa o progresso.
+  SpeechRange? get spokenRange => _spokenRange;
 
   /// Sem motor de voz: o terço segue em modo só texto.
   bool get voiceUnavailable => _voiceUnavailable;
@@ -124,12 +131,14 @@ class RosaryController extends ChangeNotifier {
     _completionSubscription ??= _speaker.completions.listen(
       (_) => _onSpeechCompleted(),
     );
+    _progressSubscription ??= _speaker.progress.listen(_onSpeechProgress);
     _setVoiceUnavailable(_speaker.state == SpeakerState.unavailable);
     _logger.info('Terço pronto: mistérios ${_mysterySet.label}');
   }
 
   void next() {
     _cancelAdvance();
+    _clearSpokenRange();
     final moved = _progress.next();
     if (identical(moved, _progress)) return;
     _progress = moved;
@@ -139,6 +148,7 @@ class RosaryController extends ChangeNotifier {
 
   void previous() {
     _cancelAdvance();
+    _clearSpokenRange();
     final moved = _progress.previous();
     if (identical(moved, _progress)) return;
     _progress = moved;
@@ -150,6 +160,7 @@ class RosaryController extends ChangeNotifier {
   void restart() {
     _logger.info('Terço reiniciado');
     _cancelAdvance();
+    _spokenRange = null;
     _progress = RosaryProgress(_builder.build(_mysterySet));
     _reading = false;
     notifyListeners();
@@ -160,6 +171,7 @@ class RosaryController extends ChangeNotifier {
   void toggleReading() {
     _reading = !_reading;
     _cancelAdvance();
+    _spokenRange = null;
     notifyListeners();
     if (_reading) {
       _readCurrent();
@@ -179,6 +191,7 @@ class RosaryController extends ChangeNotifier {
     if (set == _mysterySet) return;
     _logger.info('Mistérios trocados: ${_mysterySet.label} -> ${set.label}');
     _cancelAdvance();
+    _spokenRange = null;
     _mysterySet = set;
     _progress = RosaryProgress(_builder.build(set));
     _reading = false;
@@ -190,7 +203,22 @@ class RosaryController extends ChangeNotifier {
     if (!_reading) return;
     _speakingIndex = _progress.index;
     _awaitingStart = true;
+    _spokenRange = null;
     unawaited(_speaker.speak(Pronunciation.forSpeech(current.text)));
+  }
+
+  /// Apaga o destaque sem avisar a tela; quem chama já notifica em seguida.
+  void _clearSpokenRange() => _spokenRange = null;
+
+  /// A voz informou o trecho que está lendo. Ignorado fora da leitura ou
+  /// enquanto a fala pedida ainda não começou (o aviso é da fala anterior).
+  void _onSpeechProgress(SpeechRange range) {
+    if (_disposed || !_reading || _awaitingStart) return;
+    if (_speakingIndex != _progress.index) return;
+    final clamped = range.clampedTo(current.text.length);
+    if (clamped == null || clamped == _spokenRange) return;
+    _spokenRange = clamped;
+    notifyListeners();
   }
 
   void _cancelAdvance() {
@@ -229,14 +257,24 @@ class RosaryController extends ChangeNotifier {
         _setSpeaking(true);
       case SpeakerState.idle:
         _idleTimer?.cancel();
-        _idleTimer = Timer(speakingDebounce, () => _setSpeaking(false));
+        _idleTimer = Timer(speakingDebounce, () {
+          _clearSpokenRangeAndNotify();
+          _setSpeaking(false);
+        });
       case SpeakerState.unavailable:
         _idleTimer?.cancel();
         if (_disposed) return;
         _speaking = false;
+        _spokenRange = null;
         _voiceUnavailable = true;
         notifyListeners();
     }
+  }
+
+  void _clearSpokenRangeAndNotify() {
+    if (_disposed || _spokenRange == null) return;
+    _spokenRange = null;
+    notifyListeners();
   }
 
   void _setSpeaking(bool value) {
@@ -258,6 +296,7 @@ class RosaryController extends ChangeNotifier {
     _cancelAdvance();
     unawaited(_subscription?.cancel());
     unawaited(_completionSubscription?.cancel());
+    unawaited(_progressSubscription?.cancel());
     super.dispose();
   }
 }

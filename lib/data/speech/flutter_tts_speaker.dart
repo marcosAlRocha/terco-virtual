@@ -5,6 +5,7 @@ import 'package:terco_virtual/domain/logging/logger.dart';
 import 'package:terco_virtual/domain/speech/speaker.dart';
 import 'package:terco_virtual/domain/speech/speaker_state.dart';
 import 'package:terco_virtual/domain/speech/speech_rate.dart';
+import 'package:terco_virtual/domain/speech/speech_range.dart';
 import 'package:terco_virtual/domain/speech/voice.dart';
 
 /// [Speaker] sobre a voz nativa do aparelho, via `flutter_tts`.
@@ -20,7 +21,7 @@ class FlutterTtsSpeaker implements Speaker {
 
   final FlutterTts _tts;
   final Logger _logger;
-  // Estados e conclusões saem do mesmo controlador, para chegarem na ordem em
+  // Estados, conclusões e progresso saem do mesmo controlador, para chegarem na ordem em
   // que aconteceram (fluxos de controladores diferentes não garantem ordem).
   static const _completed = Object();
   final _events = StreamController<Object>.broadcast();
@@ -38,6 +39,10 @@ class FlutterTtsSpeaker implements Speaker {
       _events.stream.where((e) => identical(e, _completed));
 
   @override
+  Stream<SpeechRange> get progress =>
+      _events.stream.where((e) => e is SpeechRange).cast<SpeechRange>();
+
+  @override
   Future<void> initialize() async {
     try {
       _tts.setStartHandler(() => _setState(SpeakerState.speaking));
@@ -47,6 +52,10 @@ class FlutterTtsSpeaker implements Speaker {
         if (_state != SpeakerState.unavailable && !_events.isClosed) {
           _events.add(_completed);
         }
+      });
+      _tts.setProgressHandler((text, start, end, word) {
+        if (start < 0 || end <= start || _events.isClosed) return;
+        _events.add(SpeechRange(start, end));
       });
       _tts.setCancelHandler(() => _setState(SpeakerState.idle));
       _tts.setErrorHandler((message) {

@@ -4,6 +4,7 @@ import 'package:terco_virtual/domain/rosary/mystery_set.dart';
 import 'package:terco_virtual/domain/rosary/rosary_step.dart';
 import 'package:terco_virtual/domain/speech/pronunciation.dart';
 import 'package:terco_virtual/domain/speech/speaker_state.dart';
+import 'package:terco_virtual/domain/speech/speech_range.dart';
 
 import '../support/fake_speaker.dart';
 import '../support/rosary_test_app.dart';
@@ -221,6 +222,90 @@ void main() {
 
       expect(seen, isNot(contains(false)));
       expect(controller.isSpeaking, isTrue);
+    });
+  });
+
+  group('trecho lido (destaque)', () {
+    Future<RosaryController> reading() async {
+      final controller = buildController(speaker);
+      addTearDown(controller.dispose);
+      await controller.start();
+      controller.toggleReading();
+      await settle();
+      return controller;
+    }
+
+    test('acompanha o progresso informado pela voz', () async {
+      final controller = await reading();
+
+      speaker.reportProgress(0, 2);
+      await settle();
+      expect(controller.spokenRange, const SpeechRange(0, 2));
+
+      speaker.reportProgress(3, 7);
+      await settle();
+      expect(controller.spokenRange, const SpeechRange(3, 7));
+    });
+
+    test(
+      'começa sem destaque e sem a leitura ligada ignora o progresso',
+      () async {
+        final controller = buildController(speaker);
+        addTearDown(controller.dispose);
+        await controller.start();
+
+        speaker.reportProgress(0, 2);
+        await settle();
+
+        expect(controller.spokenRange, isNull);
+      },
+    );
+
+    test(
+      'ajusta o trecho ao tamanho do texto e ignora o que sobra fora',
+      () async {
+        final controller = await reading();
+        final length = controller.current.text.length;
+
+        speaker.reportProgress(length - 2, length + 50);
+        await settle();
+        expect(controller.spokenRange, SpeechRange(length - 2, length));
+
+        speaker.reportProgress(length + 5, length + 9);
+        await settle();
+        expect(controller.spokenRange, SpeechRange(length - 2, length));
+      },
+    );
+
+    test('avançar, voltar e pausar apagam o destaque', () async {
+      final controller = await reading();
+
+      speaker.reportProgress(0, 2);
+      await settle();
+      controller.next();
+      expect(controller.spokenRange, isNull);
+
+      speaker.finishSpeaking();
+      speaker.reportProgress(0, 2);
+      await settle();
+      controller.previous();
+      expect(controller.spokenRange, isNull);
+
+      speaker.reportProgress(0, 2);
+      await settle();
+      controller.toggleReading();
+      expect(controller.spokenRange, isNull);
+    });
+
+    test('o destaque some depois que a fala termina', () async {
+      final controller = await reading();
+      speaker.reportProgress(0, 2);
+      await settle();
+
+      speaker.finishSpeaking();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(controller.spokenRange, isNull);
     });
   });
 

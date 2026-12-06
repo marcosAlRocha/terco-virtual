@@ -36,6 +36,31 @@ void main() {
     expect(find.byType(RosaryView), findsOneWidget);
   });
 
+  testWidgets('destaca o trecho que a voz está lendo', (tester) async {
+    await open(tester);
+    await tester.tap(find.byTooltip('Iniciar a leitura em voz alta'));
+    await tester.pump(const Duration(milliseconds: 20));
+
+    speaker.reportProgress(3, 7); // "nome" em "Em nome do Pai..."
+    await tester.pump(const Duration(milliseconds: 20));
+
+    final highlighted = <String>[];
+    for (final rich in tester.widgetList<RichText>(find.byType(RichText))) {
+      rich.text.visitChildren((span) {
+        if (span is TextSpan && span.style?.backgroundColor != null) {
+          highlighted.add(span.text!);
+        }
+        return true;
+      });
+    }
+    expect(highlighted, ['nome']);
+    // O texto continua inteiro, só com destaque.
+    final plain = tester
+        .widgetList<RichText>(find.byType(RichText))
+        .map((r) => r.text.toPlainText(includePlaceholders: false));
+    expect(plain, contains(startsWith('Em nome do Pai')));
+  });
+
   testWidgets('avançar e voltar trocam o texto da oração', (tester) async {
     await open(tester);
 

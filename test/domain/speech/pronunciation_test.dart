@@ -53,6 +53,12 @@ void main() {
       }
     });
 
+    test('as trocas mantêm o tamanho do texto (o destaque depende disso)', () {
+      for (final entry in Pronunciation.replacements.entries) {
+        expect(entry.value.length, entry.key.length, reason: entry.key);
+      }
+    });
+
     test('a tabela guarda a forma original em minúsculas', () {
       expect(Pronunciation.replacements['perdoamos'], 'perdoâmos');
     });
