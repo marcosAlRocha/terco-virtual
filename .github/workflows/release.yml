@@ -58,10 +58,13 @@ jobs:
           } > android/key.properties
 
       - run: flutter build apk --release
+      - run: flutter build appbundle --release
 
-      - name: Gerar hash
-        working-directory: build/app/outputs/flutter-apk
-        run: sha256sum "terco-virtual-${VERSAO}.apk" > "terco-virtual-${VERSAO}.apk.sha256"
+      - name: Nomear o AAB e gerar hashes
+        run: |
+          cp build/app/outputs/bundle/release/app-release.aab "build/app/outputs/flutter-apk/terco-virtual-${VERSAO}.aab"
+          cd build/app/outputs/flutter-apk
+          sha256sum "terco-virtual-${VERSAO}.apk" > "terco-virtual-${VERSAO}.apk.sha256"
 
       - name: Publicar release
         env:
@@ -69,5 +72,5 @@ jobs:
         working-directory: build/app/outputs/flutter-apk
         run: |
           gh release create "${GITHUB_REF_NAME}" \
-            "terco-virtual-${VERSAO}.apk" "terco-virtual-${VERSAO}.apk.sha256" \
+            "terco-virtual-${VERSAO}.apk" "terco-virtual-${VERSAO}.apk.sha256" "terco-virtual-${VERSAO}.aab" \
             --title "Terço Virtual ${VERSAO}" --generate-notes
