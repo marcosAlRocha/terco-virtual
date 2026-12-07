@@ -129,6 +129,8 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 
 **Distribuição fora da Play e verificação do Google:** desde 30/09/2026 o Android no Brasil só instala sem atrito apps cujo pacote foi registrado por desenvolvedor verificado; sem isso, só pelo "fluxo avançado" (opção em Opções do desenvolvedor, reinício e espera de 24 h) ou ADB. Para os testadores, usar uma **conta de distribuição limitada** no Android Developer Console (hobista, sem taxa, até 20 aparelhos, tipo de conta permanente; mais de 20 aparelhos exige conta completa e novo registro). Registrar o pacote `br.com.mrxatecnologia.tercovirtual` informando o SHA-256 acima e provando a posse, e fazer o handshake de cada aparelho (QR code ou link). Referência: https://developer.android.com/developer-verification/guides/limited-distribution
 
+**Play Store (decisão de 07/12/2026):** a conta gratuita de distribuição limitada não estava disponível para o Marcos, então o caminho passou a ser a **Play Console, conta pessoal ("Você")**, com **teste interno** para os 4 testadores (a regra dos 12 testadores por 14 dias vale só para a produção). Material pronto em `docs/PLAY-STORE.md` (textos, formulários, passos), gráficos em `store/play/`, política de privacidade em `docs/privacidade/index.html` (GitHub Pages, pasta `/docs`). A release automática também anexa o `.aab`.
+
 **Ficou para depois (o que falta da tarefa 7)**
 - Registro do pacote e dos aparelhos no Android Developer Console (depende do Marcos), e o primeiro teste de instalação com os testadores.
 - Versionamento: o número de build (`+N`) ainda é editado à mão no `pubspec.yaml`.
