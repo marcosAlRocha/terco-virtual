@@ -121,7 +121,7 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
     for (final mode in PlaybackMode.values) {
       if (mode.name == value) return mode;
     }
-    logger.warn('Modo de reprodução salvo inválido ($value); usando manual');
+    logger.warn('Modo de reprodução salvo inválido ($value); usando o padrão (${fallback.name})');
     return fallback;
   }
 

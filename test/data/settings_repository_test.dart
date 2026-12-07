@@ -108,12 +108,12 @@ void main() {
       expect(logger.warns.single, contains('tipo inesperado'));
     });
 
-    test('modo desconhecido volta para manual', () async {
+    test('modo desconhecido volta para o padrão (automático)', () async {
       await seed({'playback_mode': 'turbo'});
 
       final settings = await repository.load();
 
-      expect(settings.mode, PlaybackMode.manual);
+      expect(settings.mode, PlaybackMode.automatic);
       expect(logger.warns.single, contains('Modo'));
     });
 
