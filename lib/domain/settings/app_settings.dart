@@ -7,7 +7,7 @@ class AppSettings {
   const AppSettings({
     this.voiceChoice = const AutomaticVoice(),
     this.rate = SpeechRate.normal,
-    this.mode = PlaybackMode.manual,
+    this.mode = PlaybackMode.automatic,
     this.pauseBetweenPrayers = defaultPause,
   });
 

@@ -202,8 +202,18 @@ void main() {
   });
 
   group('reprodução', () {
-    testWidgets('começa manual, sem o controle de pausa', (tester) async {
+    testWidgets('começa automática, com o controle de pausa', (tester) async {
       await open(tester);
+
+      expect(find.textContaining('avança sozinho'), findsOneWidget);
+      expect(find.text('Pausa entre orações: 1,2 s'), findsOneWidget);
+      expect(find.textContaining('Você avança os passos'), findsNothing);
+    });
+
+    testWidgets('manual salvo mostra a descrição, sem o controle de pausa', (
+      tester,
+    ) async {
+      await open(tester, stored: const AppSettings(mode: PlaybackMode.manual));
 
       expect(find.textContaining('Você avança os passos'), findsOneWidget);
       expect(find.textContaining('Pausa entre orações'), findsNothing);
@@ -212,7 +222,7 @@ void main() {
     testWidgets('trocar para automática salva e mostra a pausa', (
       tester,
     ) async {
-      await open(tester);
+      await open(tester, stored: const AppSettings(mode: PlaybackMode.manual));
 
       await tester.tap(find.text('Automática'));
       await tester.pumpAndSettle();
@@ -262,7 +272,7 @@ void main() {
       stored: const AppSettings(
         voiceChoice: SpecificVoice(ptPt),
         rate: 0.8,
-        mode: PlaybackMode.automatic,
+        mode: PlaybackMode.manual,
       ),
     );
 

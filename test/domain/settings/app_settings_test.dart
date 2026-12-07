@@ -8,18 +8,18 @@ import 'package:terco_virtual/domain/speech/voice.dart';
 void main() {
   group('AppSettings', () {
     test(
-      'os padrões são voz automática, velocidade normal, manual e 1,2 s',
+      'os padrões são voz automática, velocidade normal, automático e 1,2 s',
       () {
         const settings = AppSettings();
 
         expect(settings.voiceChoice, const AutomaticVoice());
         expect(settings.rate, SpeechRate.normal);
-        expect(settings.mode, PlaybackMode.manual);
+        expect(settings.mode, PlaybackMode.automatic);
         expect(
           settings.pauseBetweenPrayers,
           const Duration(milliseconds: 1200),
         );
-        expect(settings.isAutomatic, isFalse);
+        expect(settings.isAutomatic, isTrue);
       },
     );
 

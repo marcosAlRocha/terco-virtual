@@ -37,7 +37,7 @@ Registro das decisões tomadas até aqui, para não perdermos o contexto.
 
 ## Configurações (tarefa 5)
 
-- Tela com voz, velocidade da fala, modo de reprodução (manual ou automática) e pausa entre orações. Tudo é **aplicado na hora** ao `Speaker` e **salvo no aparelho** (`SettingsRepository`, com `shared_preferences` em `data`).
+- Tela com voz, velocidade da fala, modo de reprodução (manual ou automática; **o padrão é automática**, desde a issue #36) e pausa entre orações. Tudo é **aplicado na hora** ao `Speaker` e **salvo no aparelho** (`SettingsRepository`, com `shared_preferences` em `data`).
 - **Escolha de voz** (`VoiceChoice`): *Automática* (padrão: a melhor voz em português pela política local-first), *Padrão do aparelho* ou uma voz específica. Uma voz salva que sumiu do aparelho cai na automática, sem apagar a escolha do usuário. A lista mostra só vozes locais em português (pt-BR com estrela), com opção de ver todos os idiomas. Rótulos legíveis ("Português (Brasil) · Voz 1"), com "Funciona offline" e o nome técnico no subtítulo. Uma voz de rede salva em versão anterior cai na automática local.
 - **Velocidade:** de 0,25 a 0,85, padrão 0,5. **Pausa entre orações:** de 0 a 3 s, padrão 1,2 s. Valores inválidos ou ausentes caem em padrões seguros e são registrados no log.
 - **Amostra falada** ao escolher uma voz e ao soltar o controle de velocidade, mais o botão "Ouvir amostra".
